@@ -14,7 +14,7 @@ void main() {
     expect(tester.widget<FadeTransition>(fade).opacity.value, greaterThan(before));
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: LiveStatusIndicator(status: PriceConnectionStatus.delayed))));
     expect(find.text('Gecikmeli'), findsOneWidget);
-    expect(find.byType(FadeTransition), findsNothing);
+    expect(find.descendant(of: find.byType(LiveStatusIndicator), matching: find.byType(FadeTransition)), findsNothing);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: LiveStatusIndicator(status: PriceConnectionStatus.unavailable))));
     expect(find.text('Veri yok'), findsOneWidget);
     expect(find.text('Canlı'), findsNothing);
@@ -25,7 +25,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: MediaQuery(data: MediaQueryData(disableAnimations: true),
       child: Scaffold(body: LiveStatusIndicator(status: PriceConnectionStatus.live)))));
     await tester.pump(const Duration(milliseconds: 100));
-    final fade = tester.widget<FadeTransition>(find.byType(FadeTransition));
+    final fade = tester.widget<FadeTransition>(find.descendant(of: find.byType(LiveStatusIndicator), matching: find.byType(FadeTransition)));
     final before = fade.opacity.value;
     await tester.pump(const Duration(milliseconds: 500));
     expect(fade.opacity.value, before);
