@@ -969,9 +969,9 @@ void _openSearchSheet(BuildContext context, WidgetRef ref) {
             const SizedBox(height: 8),
             TextField(
               controller: controller,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search_rounded),
-                labelText: 'Varlık adı veya kodu',
+                labelText: tr(context, 'Varlık adı veya kodu'),
                 border: OutlineInputBorder(),
               ),
               textInputAction: TextInputAction.search,
@@ -1585,8 +1585,8 @@ class _RateCardState extends ConsumerState<_RateCard> {
                   TextField(
                     controller: controller,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Hedef fiyat (₺)',
+                    decoration: InputDecoration(
+                      labelText: tr(context, 'Hedef fiyat (₺)'),
                       border: OutlineInputBorder(),
                     ),
                   ),

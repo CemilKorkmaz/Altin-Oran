@@ -196,7 +196,7 @@ class PortfolioPage extends ConsumerWidget {
                           .read(portfolioSearchQueryProvider.notifier)
                           .state = value,
                       decoration: InputDecoration(
-                        hintText: 'Varlık ara (örn. Gram Altın, USD)',
+                        hintText: tr(context, 'Varlık ara (örn. Gram Altın, USD)'),
                         prefixIcon: const Icon(Icons.search_rounded),
                         isDense: true,
                         border: const OutlineInputBorder(

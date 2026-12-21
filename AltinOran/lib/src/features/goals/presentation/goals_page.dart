@@ -490,8 +490,8 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                     if (type == GoalType.assetAmount) ...[
                       DropdownButtonFormField<AssetType>(
                         value: assetType,
-                        decoration: const InputDecoration(
-                          labelText: 'Varlık',
+                        decoration: InputDecoration(
+                          labelText: tr(context, 'Varlık'),
                           border: OutlineInputBorder(),
                         ),
                         items: AssetType.values
@@ -509,8 +509,8 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                         const SizedBox(height: 12),
                         DropdownButtonFormField<GoldPurity?>(
                           value: goldPurity,
-                          decoration: const InputDecoration(
-                            labelText: 'Gram altın ayarı',
+                          decoration: InputDecoration(
+                            labelText: tr(context, 'Gram altın ayarı'),
                             border: OutlineInputBorder(),
                           ),
                           items: const [
@@ -551,8 +551,8 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                       TextField(
                         controller: profitController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(
-                          labelText: 'Hedef kâr (₺)',
+                        decoration: InputDecoration(
+                          labelText: tr(context, 'Hedef kâr (₺)'),
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -560,8 +560,8 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                     const SizedBox(height: 12),
                     TextField(
                       controller: titleController,
-                      decoration: const InputDecoration(
-                        labelText: 'İsim (isteğe bağlı)',
+                      decoration: InputDecoration(
+                        labelText: tr(context, 'İsim (isteğe bağlı)'),
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -683,8 +683,8 @@ Future<void> _showAddAlarmForGoal(BuildContext context, WidgetRef ref, Goal goal
                 TextField(
                   controller: controller,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Hedef fiyat (₺)',
+                  decoration: InputDecoration(
+                    labelText: tr(context, 'Hedef fiyat (₺)'),
                     border: OutlineInputBorder(),
                   ),
                 ),

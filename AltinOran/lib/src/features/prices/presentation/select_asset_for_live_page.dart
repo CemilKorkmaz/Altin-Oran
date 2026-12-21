@@ -95,18 +95,18 @@ class SelectAssetForLivePage extends ConsumerWidget {
           children: [
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'Ad (örn. Bitcoin)',
-                hintText: 'Bitcoin',
+              decoration: InputDecoration(
+                labelText: tr(context, 'Ad (örn. Bitcoin)'),
+                hintText: tr(context, 'Bitcoin'),
               ),
               autofocus: true,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: symbolController,
-              decoration: const InputDecoration(
-                labelText: 'Binance sembolü',
-                hintText: 'BTCUSDT',
+              decoration: InputDecoration(
+                labelText: tr(context, 'Binance sembolü'),
+                hintText: tr(context, 'BTCUSDT'),
               ),
             ),
           ],

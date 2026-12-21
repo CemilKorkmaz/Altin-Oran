@@ -262,8 +262,8 @@ void _openEditAlarmSheet(
                   controller: controller,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Hedef fiyat (₺)',
+                  decoration: InputDecoration(
+                    labelText: tr(context, 'Hedef fiyat (₺)'),
                     border: OutlineInputBorder(),
                   ),
                 ),

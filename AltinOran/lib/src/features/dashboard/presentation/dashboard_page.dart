@@ -1119,7 +1119,7 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
             IconButton(
               onPressed: (selectedId == 'gold_gram' && state.isLoading) || (selectedId != 'gold_gram' && nonGoldState.isLoading)
                   ? null : () { if (selectedId == 'gold_gram') { onRefresh(); } else { ref.read(liveNonGoldPriceProvider.notifier).fetch(selectedId, useTry); } },
-              icon: const Icon(CupertinoIcons.refresh, size: 20), tooltip: 'Fiyatı yenile',
+              icon: const Icon(CupertinoIcons.refresh, size: 20), tooltip: tr(context, 'Fiyatı yenile'),
             ),
           ]),
           const SizedBox(height: 22),

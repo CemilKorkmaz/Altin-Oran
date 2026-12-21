@@ -531,8 +531,8 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                 const SizedBox(height: 8),
                 DropdownButtonFormField<PurchaseChannel>(
                   value: _selectedPurchaseChannel,
-                  decoration: const InputDecoration(
-                    hintText: 'Nereden?',
+                  decoration: InputDecoration(
+                    hintText: tr(context, 'Nereden?'),
                   ),
                   items: [
                     // Fiyatı manuel giriyorsa tüm kanallar mantıklı.
@@ -625,8 +625,8 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                   controller: _amountController,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    hintText: 'Örn. 10',
+                  decoration: InputDecoration(
+                    hintText: tr(context, 'Örn. 10'),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -659,8 +659,8 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                 TextField(
                   controller: _noteController,
                   maxLines: 3,
-                  decoration: const InputDecoration(
-                    hintText: 'Bu işlemle ilgili kısa bir not ekleyebilirsin',
+                  decoration: InputDecoration(
+                    hintText: tr(context, 'Bu işlemle ilgili kısa bir not ekleyebilirsin'),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -926,9 +926,9 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
 
     return DropdownButtonFormField<SupportedAsset>(
       value: selectedAsset,
-      decoration: const InputDecoration(
-        labelText: 'Hangi coin?',
-        hintText: 'Seçin',
+      decoration: InputDecoration(
+        labelText: tr(context, 'Hangi coin?'),
+        hintText: tr(context, 'Seçin'),
         border: OutlineInputBorder(),
       ),
       items: [
@@ -1024,8 +1024,8 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
             keyboardType: const TextInputType.numberWithOptions(
               decimal: true,
             ),
-            decoration: const InputDecoration(
-              hintText: 'Örn. 30.00',
+            decoration: InputDecoration(
+              hintText: tr(context, 'Örn. 30.00'),
             ),
           ),
         ],
@@ -1054,16 +1054,16 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
             keyboardType: const TextInputType.numberWithOptions(
               decimal: true,
             ),
-            decoration: const InputDecoration(
-              hintText: 'Örn. 2500',
+            decoration: InputDecoration(
+              hintText: tr(context, 'Örn. 2500'),
             ),
           ),
         ] else ...[
           DropdownButtonFormField<PriceSource>(
             value: _selectedPriceSource,
-            decoration: const InputDecoration(
-              labelText: 'Fiyat kaynağı',
-              hintText: 'Seçiniz',
+            decoration: InputDecoration(
+              labelText: tr(context, 'Fiyat kaynağı'),
+              hintText: tr(context, 'Seçiniz'),
             ),
             items: const [
               DropdownMenuItem(
@@ -1101,8 +1101,8 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
-                    hintText: 'Örn. 2500',
+                  decoration: InputDecoration(
+                    hintText: tr(context, 'Örn. 2500'),
                   ),
                 ),
               ),
