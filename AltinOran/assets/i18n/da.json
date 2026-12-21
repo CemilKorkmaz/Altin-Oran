@@ -360,5 +360,7 @@
   "İşveren (prim / ikramiye olarak)": "Arbejdsgiver (som bonus / bonus)",
   "İşveren (prim / ikramiye)": "Arbejdsgiver (bonus/bonus)",
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "Du har i øjeblikket ikke et beregnet overskud eller tab.",
-  "Şubat": "februar"
+  "Şubat": "februar",
+  "gecikmeli": "forsinket",
+  "tahmini": "estimeret"
 }

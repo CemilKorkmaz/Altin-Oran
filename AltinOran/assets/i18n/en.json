@@ -360,5 +360,7 @@
   "İşveren (prim / ikramiye olarak)": "Employer (as bonus / bonus)",
   "İşveren (prim / ikramiye)": "Employer (bonus / bonus)",
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "You do not currently have a calculated profit or loss.",
-  "Şubat": "February"
+  "Şubat": "February",
+  "gecikmeli": "delayed",
+  "tahmini": "estimated"
 }

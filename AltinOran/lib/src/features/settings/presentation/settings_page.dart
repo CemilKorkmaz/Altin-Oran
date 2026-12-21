@@ -2,6 +2,7 @@ import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:app_settings/app_settings.dart' as device_settings;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -53,9 +54,7 @@ class SettingsPage extends ConsumerWidget {
                     leading: const Icon(Icons.notifications_active_outlined),
                     title: const LocalizedText('Bildirim izni iste'),
                     onTap: () async {
-                      final granted = await NotificationService.requestPermission();
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: LocalizedText(granted ? 'Bildirim izni verildi' : 'Bildirim izni verilmedi; cihaz ayarlarından değiştirebilirsiniz.')));
+                      await device_settings.AppSettings.openAppSettings(type: device_settings.AppSettingsType.notification);
                     },
                   ),
                   ListTile(

@@ -10,6 +10,7 @@ import '../../alerts/application/price_alarm_providers.dart';
 import '../../alerts/presentation/alarm_notification_banner.dart';
 import '../../dashboard/presentation/dashboard_page.dart';
 import '../../prices/application/gold_price_providers.dart';
+import '../../prices/application/home_gold_quotes.dart';
 import '../../rates/presentation/rates_page.dart';
 import '../../portfolio/presentation/portfolio_page.dart';
 import '../../stats/presentation/stats_page.dart';
@@ -46,7 +47,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> with WidgetsBindi
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _marketTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted && _foreground) ref.read(turkishMarketProvider.notifier).refresh();
+      if (mounted && _foreground) { ref.read(turkishMarketProvider.notifier).refresh(); ref.invalidate(homeGoldQuoteProvider); }
     });
     NotificationService.setOnNotificationTap((data) {
       if (mounted) {

@@ -2,6 +2,8 @@ import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../prices/application/home_gold_quotes.dart';
 
 import '../../../core/widgets/section_header.dart';
 import '../../transactions/application/transactions_providers.dart';
@@ -1035,11 +1037,15 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
 
     // Gram altın ayarı (ana sayfada hangi ayar gösterilsin)
     final gramPurity = ref.watch(selectedGramGoldPurityProvider);
-    final market = ref.watch(turkishMarketProvider);
+    final settings = ref.watch(appSettingsProvider);
+    final isGold = selectedId == 'gold_gram' || selectedId == 'gold_ons';
+    final quoteState = ref.watch(homeGoldQuoteProvider);
+    final quote = quoteState.asData?.value;
+    final unit = selectedId == 'gold_ons' ? GoldUnit.ounce : settings.homeUnit;
 
     // Altın dışı varlık seçiliyse canlı fiyatı tetikle (bir kez veya seçim/bölge değişince)
     final nonGoldState = ref.watch(liveNonGoldPriceProvider);
-    if (selectedId != 'gold_gram' && asset != null) {
+    if (!isGold && asset != null) {
       final needFetch = nonGoldState.assetId != selectedId ||
           nonGoldState.useTry != useTry ||
           (!nonGoldState.isLoading && nonGoldState.result == null);
@@ -1053,31 +1059,20 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
     // Seçili varlığa göre fiyat metni (altın = önce Bigpara, sonra gold API; diğerleri = assetPriceService)
     String priceText;
     String subtitle;
-    if (selectedId == 'gold_gram') {
-      final snapshotId = switch (gramPurity) {
-        GoldPurity.carat24 => 'gold_gram',
-        GoldPurity.carat22 => 'gold_bilezik22',
-        GoldPurity.carat18 => 'gold_gram_18',
-        GoldPurity.carat14 => 'gold_gram_14',
-      };
-      final marketQuote = useTry && ref.watch(appSettingsProvider).goldFeed == GoldFeed.gramhane ? market?.quotes[snapshotId] : null;
-      final marketPrice = marketQuote?.price;
-      final gold = state.price?.region == region ? state.price : null;
-      final ratio = switch (gramPurity) {
+    if (isGold) {
+      final ratio = unit == GoldUnit.ounce ? 1.0 : switch (gramPurity) {
         GoldPurity.carat24 => 1.0, GoldPurity.carat22 => 22 / 24,
         GoldPurity.carat18 => 18 / 24, GoldPurity.carat14 => 14 / 24,
       };
-      final price = marketPrice ?? (gold == null ? null : gold.pricePerGram * ratio);
-      if (price != null && price > 0) {
-        priceText = '${formatMoney(price)} ${useTry ? 'TL' : 'USD'} / gr';
-        final updated = marketPrice != null ? market!.updatedAt : gold!.lastUpdated;
-        final source = marketPrice != null ? 'Gramhane' : (gold!.source ?? 'Referans fiyat');
-        final delayed = DateTime.now().toUtc().difference(updated.toUtc()) > const Duration(minutes: 20);
-        final estimated = marketPrice == null && gramPurity != GoldPurity.carat24;
-        subtitle = '$source${delayed ? ' · gecikmeli' : ''}${estimated ? ' · tahmini' : ''} · ${updated.toLocal().toString().substring(0, 16)}';
+      if (quote != null && quote.source == settings.homeSource && quote.currency == settings.homeCurrency) {
+        final price = (unit == GoldUnit.ounce ? quote.pricePerOunce : quote.pricePerGram) * ratio;
+        priceText = '${formatMoney(price)} ${quote.currency} / ${unit == GoldUnit.ounce ? 'oz' : 'g'}';
+        final delay = quote.isDelayed ? ' · ${tr(context, 'gecikmeli')}' : '';
+        final estimate = ratio != 1 ? ' · ${tr(context, 'tahmini')}' : '';
+        subtitle = '${homeSourceName(quote.source)}$delay$estimate · ${quote.updatedAt.toLocal().toString().substring(0, 16)}';
       } else {
-        priceText = state.isLoading ? 'Yükleniyor...' : 'Henüz veri yok';
-        subtitle = state.isLoading ? 'Fiyat alınıyor' : 'Fiyat alınamadı. Yenileyerek tekrar deneyin.';
+        priceText = quoteState.isLoading ? 'Yükleniyor...' : 'Henüz veri yok';
+        subtitle = quoteState.isLoading ? 'Fiyat alınıyor' : 'Fiyat alınamadı. Yenileyerek tekrar deneyin.';
       }
     } else if (asset != null) {
       final res = selectedId == nonGoldState.assetId ? nonGoldState.result : null;
@@ -1098,8 +1093,8 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
       subtitle = 'Fiyat verisi eklenebilir';
     }
 
-    final selectedLabel = selectedId == 'gold_gram'
-        ? 'Gram Altın (${_goldPurityLabel(gramPurity)})'
+    final selectedLabel = isGold
+        ? '${tr(context, unit == GoldUnit.ounce ? 'Ons Altın' : 'Gram Altın')}${unit == GoldUnit.gram ? ' (${_goldPurityLabel(gramPurity)})' : ''}'
         : (asset?.name ?? 'Varlık');
 
     return Card(
@@ -1117,27 +1112,37 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
               LocalizedText('Referans fiyat', style: theme.textTheme.bodySmall),
             ])),
             IconButton(
-              onPressed: (selectedId == 'gold_gram' && state.isLoading) || (selectedId != 'gold_gram' && nonGoldState.isLoading)
-                  ? null : () { if (selectedId == 'gold_gram') { onRefresh(); } else { ref.read(liveNonGoldPriceProvider.notifier).fetch(selectedId, useTry); } },
+              onPressed: (isGold && quoteState.isLoading) || (!isGold && nonGoldState.isLoading)
+                  ? null : () { if (isGold) { ref.invalidate(homeGoldQuoteProvider); onRefresh(); } else { ref.read(liveNonGoldPriceProvider.notifier).fetch(selectedId, useTry); } },
               icon: const Icon(CupertinoIcons.refresh, size: 20), tooltip: tr(context, 'Fiyatı yenile'),
             ),
           ]),
           const SizedBox(height: 22),
           LocalizedText(priceText, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.8)),
           const SizedBox(height: 6),
-          if (selectedId == 'gold_gram' && useTry)
+          if (isGold) ...[
             InkWell(
-              onTap: () => showModalBottomSheet<void>(context: context, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              onTap: () => showModalBottomSheet<void>(context: context, builder: (context) => SafeArea(child: ListView(shrinkWrap: true, children: [
                 ListTile(title: LocalizedText('Fiyat kaynağını seçin'), subtitle: LocalizedText('Kaynak erişilemiyorsa fiyat gösterilmez.')),
-                for (final feed in GoldFeed.values)
-                  RadioListTile<GoldFeed>(value: feed, groupValue: ref.read(appSettingsProvider).goldFeed,
-                    title: Text(feed == GoldFeed.gramhane ? 'Gramhane' : 'MetalPriceAPI'),
-                    subtitle: LocalizedText(feed == GoldFeed.gramhane ? 'Türkiye piyasası' : 'Uluslararası referans fiyatı; API erişimine bağlı'),
-                    onChanged: (value) { if (value != null) ref.read(appSettingsProvider.notifier).setGoldFeed(value); Navigator.pop(context); }),
+                for (final feed in HomeGoldSource.values)
+                  RadioListTile<HomeGoldSource>(value: feed, groupValue: ref.read(appSettingsProvider).homeSource,
+                    title: Text(homeSourceName(feed)),
+                    subtitle: Text(switch (feed) {
+                      HomeGoldSource.gramhane || HomeGoldSource.dolarKac || HomeGoldSource.turkpidya => 'TRY / g',
+                      HomeGoldSource.crozax => 'USD / oz · PKR / 10 g', HomeGoldSource.daleelak => 'EGP / g', HomeGoldSource.nerkhsanj => 'IRT / g',
+                      HomeGoldSource.goldpriceDev => '15 min · spot', HomeGoldSource.metalPriceApi => 'API',
+                    }),
+                    onChanged: (value) { if (value != null) ref.read(appSettingsProvider.notifier).setHomeSource(value); Navigator.pop(context); }),
               ]))),
               child: Row(children: [Expanded(child: LocalizedText(subtitle, style: theme.textTheme.bodySmall)), const Icon(Icons.expand_more, size: 18)]),
-            )
-          else LocalizedText(subtitle, style: theme.textTheme.bodySmall),
+            ),
+            if (quote != null && quote.source == settings.homeSource && quote.currency == settings.homeCurrency)
+              Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(
+                onPressed: () { final link = homeSourceLink(quote.source); if (link != null) launchUrl(link, mode: LaunchMode.externalApplication); },
+                icon: const Icon(Icons.open_in_new, size: 14),
+                label: Text(homeSourceName(quote.source)),
+              )),
+          ] else LocalizedText(subtitle, style: theme.textTheme.bodySmall),
           const SizedBox(height: 20),
           Divider(height: 1, color: theme.dividerColor),
           const SizedBox(height: 14),
@@ -1151,7 +1156,7 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
             ActionChip(avatar: Icon(CupertinoIcons.add, size: 16, color: theme.colorScheme.primary), label: const LocalizedText('Ekle'),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SelectAssetForLivePage()))),
           ])),
-          if (selectedId == 'gold_gram') ...[
+          if (isGold && unit == GoldUnit.gram) ...[
             const SizedBox(height: 12),
             SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
               _gramPurityChip(context, ref, GoldPurity.carat24, '24 ayar', gramPurity),
@@ -1161,13 +1166,22 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
             ])),
           ],
           const SizedBox(height: 16),
-          Row(children: [
+          if (isGold) ...[
+            Row(children: [Expanded(child: LocalizedText('Altın türü', style: theme.textTheme.bodySmall)),
+              CupertinoSlidingSegmentedControl<GoldUnit>(groupValue: unit,
+                children: const {GoldUnit.gram: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('g')), GoldUnit.ounce: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('oz'))},
+                onValueChanged: (value) { if (value != null) { ref.read(selectedLiveAssetIdProvider.notifier).state = 'gold_gram'; ref.read(appSettingsProvider.notifier).setHomeUnit(value); } }),
+            ]),
+            Row(children: [Expanded(child: LocalizedText('Para birimi', style: theme.textTheme.bodySmall)),
+              DropdownButton<String>(value: settings.homeCurrency, underline: const SizedBox.shrink(),
+                items: [for (final currency in homeCurrencies) DropdownMenuItem(value: currency, child: Text(currency))],
+                onChanged: (value) { if (value != null) ref.read(appSettingsProvider.notifier).setHomeCurrency(value); }),
+            ]),
+          ] else Row(children: [
             Expanded(child: LocalizedText('Para birimi', style: theme.textTheme.bodySmall)),
-            CupertinoSlidingSegmentedControl<PriceRegion>(
-              groupValue: region,
-              children: const {PriceRegion.turkey: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: LocalizedText('TL')), PriceRegion.usa: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: LocalizedText('USD'))},
-              onValueChanged: (value) { if (value != null) onRegionChanged(value); },
-            ),
+            CupertinoSlidingSegmentedControl<PriceRegion>(groupValue: region,
+              children: const {PriceRegion.turkey: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('TL')), PriceRegion.usa: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('USD'))},
+              onValueChanged: (value) { if (value != null) onRegionChanged(value); }),
           ]),
         ]),
       ),

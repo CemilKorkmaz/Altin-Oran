@@ -360,5 +360,7 @@
   "İşveren (prim / ikramiye olarak)": "Работодатель (в качестве бонуса/премии)",
   "İşveren (prim / ikramiye)": "Работодатель (бонус/бонус)",
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "В настоящее время у вас нет рассчитанной прибыли или убытка.",
-  "Şubat": "февраль"
+  "Şubat": "февраль",
+  "gecikmeli": "с задержкой",
+  "tahmini": "расчётно"
 }

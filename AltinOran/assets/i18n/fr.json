@@ -360,5 +360,7 @@
   "İşveren (prim / ikramiye olarak)": "Employeur (en prime/bonus)",
   "İşveren (prim / ikramiye)": "Employeur (prime/bonus)",
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "Vous n’avez actuellement aucun profit ou perte calculé.",
-  "Şubat": "Février"
+  "Şubat": "Février",
+  "gecikmeli": "différé",
+  "tahmini": "estimé"
 }

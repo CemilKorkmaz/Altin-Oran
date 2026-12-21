@@ -1,9 +1,8 @@
-# Altın Oran 0.5.1 — test sürümü
+# Altın Oran 0.6.0 — test sürümü
 
-- İlk açılışta cihaz dilini öneren dil seçimi, açık/koyu tema ve isteğe bağlı bildirim izni.
-- Türkçe, İngilizce, Arapça, Farsça, İbranice, Fransızca, İtalyanca, Almanca, Rusça, Hintçe, Basitleştirilmiş ve Geleneksel Çince, Japonca, Korece, Felemenkçe ve Danca için çevrimdışı arayüz çevirileri. Çeviriler makine üretimidir; bazı dinamik metinler henüz Türkçe kalabilir.
-- Ana ekranda gram altın fiyatında Gramhane veya MetalPriceAPI kaynağı seçilebilir. Kaynağın erişilebilirliği ve MetalPriceAPI hesabının kapsamı değişebilir.
-- APK test amaçlıdır, Android debug anahtarıyla imzalanmıştır ve Play Store dağıtımına uygun değildir.
-- Yatırım tavsiyesi değildir; verilerin güncelliğini ve finansal işlemleri bağımsız olarak doğrulayın.
-
-Önceki APK ile imza farklıysa güncelleme kurulmayabilir. Eski uygulamayı kaldırmak yerel verileri silebilir; kaldırmadan önce yedek alın.
+- İlk kurulum dil, tema ve bildirim ekranlarına ayrıldı; bildirim ekranına geçince sistem izni istenir. İzin reddedilirse cihaz ayarlarından sonradan açılabilir.
+- Ana sayfada gram/ons ve para birimi değiştirilebilir. Başlangıç seçimi dil için bir öneridir; konum algılanmaz.
+- Ana sayfada Gramhane, MetalPriceAPI, goldprice.dev, DolarKaç, Turkpidya, CROZAX, Daleelak ve Nerkhsanj kaynakları seçilebilir. Kaynaklar farklı piyasaları ve gecikmeleri temsil eder; bağlantıları fiyatın yanında gösterilir.
+- Bazı dillerde dinamik metinler henüz Türkçe kalabilir. Döviz seçenekleri ana sayfadaki altın fiyatı içindir; portföyün hesaplama para birimi ayrı ayarlanır.
+- Kaynaklar yatırım tavsiyesi değildir; fiyatları doğrulayın. Kullanım koşulları değişebilir.
+- APK test amaçlıdır ve debug anahtarıyla imzalanmıştır. Önceki APK ile imza farklıysa güncelleme kurulmayabilir. Eski uygulamayı kaldırmak yerel verileri silebilir; önce yedek alın.
