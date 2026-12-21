@@ -1,11 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import '../domain/supported_asset.dart';
+import '../domain/gold_price.dart';
 import 'api_config.dart';
 import 'eur_try_rate_providers.dart';
 import 'gold_price_providers.dart';
+import 'metal_price_parser.dart';
 import 'usd_try_rate_providers.dart';
 
 /// Tek bir varlık için canlı fiyat sonucu (TL veya USD biriminde).
@@ -77,30 +80,36 @@ class AssetPriceService {
         lastUpdated: DateTime.now(),
       );
     }
-    if (useTry && eurRate == null) {
+    if (eurRate == null || (!useTry && (usdRate == null || usdRate <= 0))) {
       return AssetPriceResult(price: null, unitLabel: unit, lastUpdated: DateTime.now(), error: 'Kur alınamadı');
     }
     return AssetPriceResult(
-      price: useTry ? eurRate : 1.0,
+      price: useTry ? eurRate : eurRate / usdRate!,
       unitLabel: unit,
       lastUpdated: DateTime.now(),
     );
   }
 
+  Future<http.Response?> _fetchBinance(String path, String symbol) async {
+    final client = _ref.read(httpClientProvider);
+    for (final host in ['api.binance.com', 'api.binance.us']) {
+      try {
+        final response = await client.get(Uri.https(host, path, {'symbol': symbol}))
+            .timeout(const Duration(seconds: 10));
+        if (response.statusCode == 200) return response;
+      } catch (_) {
+        // Try the next exchange endpoint.
+      }
+    }
+    return null;
+  }
+
   /// Binance public API: anlık fiyat (USDT).
   Future<AssetPriceResult> _fetchCryptoPrice(SupportedAsset asset, {required bool useTry}) async {
     final symbol = asset.symbol ?? '';
-    final uri = Uri.https(
-      'api.binance.com',
-      '/api/v3/ticker/price',
-      {'symbol': symbol},
-    );
     try {
-      final client = _ref.read(httpClientProvider);
-      final response = await client.get(uri).timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) {
-        return _cryptoError(asset);
-      }
+      final response = await _fetchBinance('/api/v3/ticker/price', symbol);
+      if (response == null) return _cryptoError(asset);
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       final priceStr = body['price'] as String?;
       final usdPrice = double.tryParse(priceStr ?? '');
@@ -135,13 +144,9 @@ class AssetPriceService {
     required bool useTry,
   }) async {
     final symbol = asset.symbol ?? '';
-    final uri = Uri.https('api.binance.com', '/api/v3/ticker/24hr', {'symbol': symbol});
     try {
-      final client = _ref.read(httpClientProvider);
-      final response = await client.get(uri).timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) {
-        return (price: null, low: null, high: null, changePercent: null);
-      }
+      final response = await _fetchBinance('/api/v3/ticker/24hr', symbol);
+      if (response == null) return (price: null, low: null, high: null, changePercent: null);
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       final lastStr = body['lastPrice'] as String?;
       final lowStr = body['lowPrice'] as String?;
@@ -172,14 +177,15 @@ class AssetPriceService {
     final state = _ref.read(goldPriceProvider);
     final p = state.price?.pricePerGram;
     if (p != null) {
-      if (!useTry) {
-        final rate = _usdTryRate;
-        if (rate == null) {
-          return AssetPriceResult(price: null, unitLabel: 'gr', lastUpdated: DateTime.now(), error: 'USD/TRY kur alınamadı');
-        }
-        return AssetPriceResult(price: p / rate, unitLabel: 'gr', lastUpdated: state.price!.lastUpdated, error: state.errorMessage);
+      final isTry = state.price!.region == PriceRegion.turkey;
+      if (isTry == useTry) {
+        return AssetPriceResult(price: p, unitLabel: 'gr', lastUpdated: state.price!.lastUpdated, error: state.errorMessage);
       }
-      return AssetPriceResult(price: p, unitLabel: 'gr', lastUpdated: state.price!.lastUpdated, error: state.errorMessage);
+      final rate = _usdTryRate;
+      if (rate == null || rate <= 0) {
+        return AssetPriceResult(price: null, unitLabel: 'gr', lastUpdated: DateTime.now(), error: 'USD/TRY kur alınamadı');
+      }
+      return AssetPriceResult(price: isTry ? p / rate : p * rate, unitLabel: 'gr', lastUpdated: state.price!.lastUpdated, error: state.errorMessage);
     }
     return AssetPriceResult(
       price: null,
@@ -201,6 +207,7 @@ class AssetPriceService {
         currencyCode = 'XPT';
         break;
       case AssetCategory.metal:
+        if (asset.id != 'metal_palladium_gram') return _metalError(asset);
         currencyCode = 'XPD';
         break;
       default:
@@ -230,21 +237,17 @@ class AssetPriceService {
       }
       final rates = body['rates'] as Map<String, dynamic>?;
       if (rates == null) return _metalError(asset);
-      final rateKey = rates.keys
-          .cast<String>()
-          .where((k) => k.contains(currencyCode as String))
-          .toList();
-      if (rateKey.isEmpty) return _metalError(asset);
-      final pricePerOunce = (rates[rateKey.first] as num).toDouble();
-      final pricePerGram = pricePerOunce / _troyOunceToGram;
+      final pricePerOunce = metalPricePerOunce(rates, currencyCode, 'USD');
+      if (pricePerOunce == null) return _metalError(asset);
+      final price = asset.id.endsWith('_ons') ? pricePerOunce : pricePerOunce / _troyOunceToGram;
       if (useTry) {
         final rate = _usdTryRate;
         if (rate == null) {
           return AssetPriceResult(price: null, unitLabel: asset.unitLabel, lastUpdated: DateTime.now(), error: 'USD/TRY kur alınamadı');
         }
-        return AssetPriceResult(price: pricePerGram * rate, unitLabel: asset.unitLabel, lastUpdated: DateTime.now());
+        return AssetPriceResult(price: price * rate, unitLabel: asset.unitLabel, lastUpdated: DateTime.now());
       }
-      return AssetPriceResult(price: pricePerGram, unitLabel: asset.unitLabel, lastUpdated: DateTime.now());
+      return AssetPriceResult(price: price, unitLabel: asset.unitLabel, lastUpdated: DateTime.now());
     } catch (_) {
       return _metalError(asset);
     }

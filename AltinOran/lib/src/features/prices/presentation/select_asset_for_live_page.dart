@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,7 +30,7 @@ class SelectAssetForLivePage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Canlı fiyata varlık ekle'),
+        title: const LocalizedText('Canlı fiyata varlık ekle'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -44,7 +45,7 @@ class SelectAssetForLivePage extends ConsumerWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
+                  child: LocalizedText(
                     categoryLabel(cat),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
@@ -72,8 +73,8 @@ class SelectAssetForLivePage extends ConsumerWidget {
               backgroundColor: Colors.green.withOpacity(0.2),
               child: const Icon(Icons.add_rounded, color: Colors.green),
             ),
-            title: const Text('Başka coin ekle'),
-            subtitle: const Text('Binance sembolü ile (örn. BTCUSDT)'),
+            title: const LocalizedText('Başka coin ekle'),
+            subtitle: const LocalizedText('Binance sembolü ile (örn. BTCUSDT)'),
             onTap: () => _showAddCustomCoinDialog(context, ref),
           ),
         ],
@@ -88,7 +89,7 @@ class SelectAssetForLivePage extends ConsumerWidget {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Coin ekle'),
+        title: const LocalizedText('Coin ekle'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -113,7 +114,7 @@ class SelectAssetForLivePage extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('İptal'),
+            child: const LocalizedText('İptal'),
           ),
           FilledButton(
             onPressed: () {
@@ -141,7 +142,7 @@ class SelectAssetForLivePage extends ConsumerWidget {
               Navigator.of(ctx).pop();
               Navigator.of(context).pop();
             },
-            child: const Text('Ekle'),
+            child: const LocalizedText('Ekle'),
           ),
         ],
       ),
@@ -160,8 +161,8 @@ class _AssetTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: ListTile(
-        title: Text(asset.name),
-        subtitle: asset.symbol != null ? Text(asset.symbol!) : null,
+        title: LocalizedText(asset.name),
+        subtitle: asset.symbol != null ? LocalizedText(asset.symbol!) : null,
         trailing: const Icon(Icons.add_circle_outline),
         onTap: onTap,
       ),

@@ -1,198 +1,106 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-ThemeData buildLightTheme() {
-  // Biraz koyu altın sarısı / krem arka plan; kâr barı ve kartlar daha net görünsün.
-  const primaryColor = Color(0xFFB8860B); // koyu altın (dark goldenrod)
-  const primaryLight = Color(0xFFD4A84B); // orta altın
-  const accentColor = Color(0xFF8B6914); // derin altın / vurgu
-  const background = Color(0xFFEDE4D4); // koyu krem / buğday
-  const surface = Color(0xFFF5EDE0); // kartlar: belirgin krem
-  const surfaceVariant = Color(0xFFE8DCC8); // input / ikincil yüzey
-  const onBackground = Color(0xFF2C2416); // koyu kahve metin
-  const onSurface = Color(0xFF3D3426); // kart üstü metin
-  const outline = Color(0xFFB8A88A); // çerçeve / border (biraz koyu)
+/// A restrained, warm-neutral design system inspired by iOS grouped surfaces.
+ThemeData buildLightTheme() => _buildTheme(Brightness.light);
+ThemeData buildDarkGoldTheme() => _buildTheme(Brightness.dark);
 
-  final base = ThemeData.light(useMaterial3: true);
-
-  final colorScheme = ColorScheme.light(
-    primary: primaryColor,
-    onPrimary: Colors.white,
-    primaryContainer: primaryLight.withOpacity(0.25),
-    secondary: accentColor,
-    onSecondary: Colors.white,
-    surface: surface,
-    onSurface: onSurface,
-    surfaceContainerHighest: surfaceVariant,
-    error: const Color(0xFFB91C1C),
-    onError: Colors.white,
-    outline: outline,
+ThemeData _buildTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final background = dark ? const Color(0xFF101113) : const Color(0xFFF3F2F0);
+  final surface = dark ? const Color(0xFF1D1E21) : const Color(0xFFFFFFFF);
+  final text = dark ? const Color(0xFFF5F3EF) : const Color(0xFF1F2228);
+  final muted = dark ? const Color(0xFFA8A7A4) : const Color(0xFF777A80);
+  final primary = dark ? const Color(0xFFE1C488) : const Color(0xFF866329);
+  final separator = dark ? const Color(0xFF353639) : const Color(0xFFEAE8E4);
+  final input = dark ? const Color(0xFF2A2B2F) : const Color(0xFFF2F1EF);
+  final base = ThemeData(brightness: brightness, useMaterial3: true, fontFamily: 'Inter');
+  final scheme = ColorScheme.fromSeed(
+    seedColor: primary, brightness: brightness, primary: primary,
+    surface: surface, onSurface: text, outline: muted, outlineVariant: separator,
+    error: const Color(0xFFB34A47),
   );
-
+  final textTheme = base.textTheme.apply(bodyColor: text, displayColor: text).copyWith(
+    headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.1),
+    titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6),
+    titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3),
+    bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.4),
+    bodySmall: base.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
+  );
   return base.copyWith(
-    colorScheme: colorScheme.copyWith(
-      surface: surface,
-      onSurface: onSurface,
-    ),
-    scaffoldBackgroundColor: background,
+    colorScheme: scheme, scaffoldBackgroundColor: background, textTheme: textTheme,
+    cupertinoOverrideTheme: CupertinoThemeData(brightness: brightness, primaryColor: primary),
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: _SoftPageTransitionsBuilder(),
+      TargetPlatform.iOS: _SoftPageTransitionsBuilder(),
+    }),
     appBarTheme: AppBarTheme(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      centerTitle: true,
-      foregroundColor: onBackground,
-      titleTextStyle: base.textTheme.titleLarge?.copyWith(
-        color: onBackground,
-        fontWeight: FontWeight.w600,
-      ),
-      iconTheme: const IconThemeData(color: onBackground),
+      backgroundColor: background, foregroundColor: text, surfaceTintColor: Colors.transparent,
+      elevation: 0, scrolledUnderElevation: 0, centerTitle: false, titleSpacing: 20,
+      toolbarHeight: 64, systemOverlayStyle: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      titleTextStyle: textTheme.headlineSmall?.copyWith(fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: -1),
     ),
     cardTheme: CardThemeData(
-      color: surface,
-      elevation: 1,
-      shadowColor: primaryColor.withOpacity(0.08),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-    ),
-    textTheme: base.textTheme.apply(
-      bodyColor: onBackground,
-      displayColor: onBackground,
+      color: surface, surfaceTintColor: Colors.transparent, elevation: 0,
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     ),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: surfaceVariant,
-      border: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: outline, width: 1),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: primaryColor, width: 2),
-      ),
-      labelStyle: const TextStyle(color: onSurface),
-      hintStyle: TextStyle(color: onSurface.withOpacity(0.6)),
+      filled: true, fillColor: input, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: primary, width: 1.2)),
+      labelStyle: TextStyle(color: muted), hintStyle: TextStyle(color: muted),
+    ),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
+      backgroundColor: dark ? const Color(0xFFE1C488) : const Color(0xFF242832),
+      foregroundColor: dark ? const Color(0xFF1B1B1B) : Colors.white,
+      minimumSize: const Size(48, 48), elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      textStyle: const TextStyle(fontWeight: FontWeight.w600),
+    )),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(
+      backgroundColor: dark ? const Color(0xFFE1C488) : const Color(0xFF242832),
+      foregroundColor: dark ? const Color(0xFF1B1B1B) : Colors.white,
+      elevation: 0, minimumSize: const Size(48, 48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    )),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
+      foregroundColor: text, minimumSize: const Size(48, 48), side: BorderSide(color: separator),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    )),
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: input, selectedColor: dark ? const Color(0xFF504737) : const Color(0xFFF0E8D9),
+      side: BorderSide.none, showCheckmark: false,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      labelStyle: TextStyle(color: text, fontSize: 13, fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
     ),
     bottomNavigationBarTheme: BottomNavigationBarThemeData(
-      backgroundColor: surface,
-      selectedItemColor: primaryColor,
-      unselectedItemColor: onSurface.withOpacity(0.6),
-      type: BottomNavigationBarType.fixed,
-      elevation: 8,
+      backgroundColor: surface, selectedItemColor: primary, unselectedItemColor: muted,
+      type: BottomNavigationBarType.fixed, elevation: 0,
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: primaryColor,
-      foregroundColor: Colors.white,
-      elevation: 4,
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: dark ? const Color(0xFFE1C488) : const Color(0xFF242832),
+      foregroundColor: dark ? const Color(0xFF1B1B1B) : Colors.white, elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
-    dividerColor: outline.withOpacity(0.5),
-    listTileTheme: ListTileThemeData(
-      textColor: onSurface,
-      iconColor: primaryColor,
-    ),
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: onBackground,
-      contentTextStyle: const TextStyle(color: Colors.white),
-      behavior: SnackBarBehavior.floating,
-    ),
+    dialogTheme: DialogThemeData(backgroundColor: surface, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: surface, surfaceTintColor: Colors.transparent, showDragHandle: true, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26)))),
+    dividerColor: separator,
+    listTileTheme: ListTileThemeData(textColor: text, iconColor: primary, contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4)),
+    snackBarTheme: SnackBarThemeData(backgroundColor: const Color(0xFF292B30), contentTextStyle: const TextStyle(color: Colors.white), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
   );
 }
 
-ThemeData buildDarkGoldTheme() {
-  const primary = Color(0xFFFACC15); // parlak altın / sarı
-  const secondary = Color(0xFFEAB308);
-  const background = Color(0xFF111827); // lacivert-siyah arka plan
-  const surface = Color(0xFF020617); // kartlar için daha koyu
-  const surfaceVariant = Color(0xFF1E293B);
-  const onBackground = Color(0xFFF9FAFB);
-  const onSurface = Color(0xFFE5E7EB);
-  const outline = Color(0xFF4B5563);
-
-  final base = ThemeData.dark(useMaterial3: true);
-
-  final scheme = ColorScheme.dark(
-    primary: primary,
-    onPrimary: Colors.black,
-    primaryContainer: primary.withOpacity(0.18),
-    secondary: secondary,
-    onSecondary: Colors.black,
-    surface: surface,
-    onSurface: onSurface,
-    surfaceContainerHighest: surfaceVariant,
-    background: background,
-    onBackground: onBackground,
-    outline: outline,
-    error: const Color(0xFFEF4444),
-    onError: Colors.black,
-  );
-
-  return base.copyWith(
-    colorScheme: scheme,
-    scaffoldBackgroundColor: background,
-    appBarTheme: AppBarTheme(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      centerTitle: true,
-      foregroundColor: onBackground,
-      titleTextStyle: base.textTheme.titleLarge?.copyWith(
-        color: onBackground,
-        fontWeight: FontWeight.w600,
-      ),
-      iconTheme: const IconThemeData(color: onBackground),
-    ),
-    cardTheme: CardThemeData(
-      color: surface,
-      elevation: 2,
-      shadowColor: Colors.black.withOpacity(0.4),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: outline.withOpacity(0.6)),
-      ),
-    ),
-    textTheme: base.textTheme.apply(
-      bodyColor: onBackground,
-      displayColor: onBackground,
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: surfaceVariant,
-      border: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: outline.withOpacity(0.6), width: 1),
-      ),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-        borderSide: BorderSide(color: primary, width: 2),
-      ),
-      labelStyle: const TextStyle(color: onSurface),
-      hintStyle: TextStyle(color: onSurface.withOpacity(0.7)),
-    ),
-    bottomNavigationBarTheme: BottomNavigationBarThemeData(
-      backgroundColor: surface,
-      selectedItemColor: primary,
-      unselectedItemColor: onSurface.withOpacity(0.7),
-      type: BottomNavigationBarType.fixed,
-      elevation: 12,
-    ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: primary,
-      foregroundColor: Colors.black,
-      elevation: 6,
-    ),
-    dividerColor: outline.withOpacity(0.6),
-    listTileTheme: ListTileThemeData(
-      textColor: onSurface,
-      iconColor: primary,
-    ),
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: Colors.black.withOpacity(0.9),
-      contentTextStyle: const TextStyle(color: Colors.white),
-      behavior: SnackBarBehavior.floating,
-    ),
-  );
+/// Avoid the Android Cupertino parallax/black flash and respect reduced motion.
+class _SoftPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _SoftPageTransitionsBuilder();
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context,
+      Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return FadeTransition(opacity: animation.drive(CurveTween(curve: Curves.easeOut)), child: child);
+  }
 }
-

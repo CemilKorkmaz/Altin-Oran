@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/localization/app_localizations.dart';
+import 'features/onboarding/presentation/onboarding_page.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/shell/presentation/home_shell_page.dart';
@@ -19,13 +22,16 @@ class BirikimPortfoyApp extends ConsumerWidget {
     };
 
     return MaterialApp(
-      title: 'Birikim & Portföy',
+      title: 'Altın Oran',
+      locale: settings.locale,
+      supportedLocales: appLanguages.map((language) => language.locale).toList(),
+      localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
       debugShowCheckedModeBanner: false,
       scrollBehavior: const _NoStretchScrollBehavior(),
       theme: buildLightTheme(),
       darkTheme: buildDarkGoldTheme(),
       themeMode: themeMode,
-      home: settings.biometricEnabled
+      home: !settings.onboardingComplete ? const OnboardingPage() : settings.biometricEnabled
           ? const BiometricGate(child: HomeShellPage())
           : const HomeShellPage(),
     );
@@ -37,7 +43,7 @@ class _NoStretchScrollBehavior extends MaterialScrollBehavior {
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) {
-    return const ClampingScrollPhysics();
+    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
   }
 
   @override

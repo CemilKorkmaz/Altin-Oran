@@ -1,13 +1,16 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/empty_state_view.dart';
 import '../../transactions/domain/investment_transaction.dart';
 import '../../prices/application/gold_price_providers.dart';
+import '../../prices/application/turkish_market_client.dart';
 import '../../prices/application/usd_try_rate_providers.dart';
 import '../../prices/application/eur_try_rate_providers.dart';
 import '../application/rates_prices_cache.dart';
 import '../../prices/domain/supported_asset.dart';
+import '../../prices/domain/gold_price.dart';
 import '../../alerts/application/notification_service.dart';
 import '../../alerts/application/price_alarm_providers.dart';
 import '../../alerts/domain/price_alarm.dart';
@@ -436,9 +439,11 @@ final ratesListProvider = Provider<List<RateItem>>((ref) {
   final eurRate = ref.watch(eurTryRateProvider).rate;
   final cache = ref.watch(ratesPricesCacheProvider);
   final bigparaByKey = ref.watch(bigparaByKeyProvider);
+  final goldState = ref.watch(goldPriceProvider);
+  final market = ref.watch(turkishMarketProvider);
 
   return [
-    for (final item in baseList) _mergeItemWithApi(item, usdRate, eurRate, cache, bigparaByKey),
+    for (final item in baseList) _mergeItemWithApi(item, usdRate, eurRate, cache, bigparaByKey, goldState, market),
   ];
 });
 
@@ -448,7 +453,17 @@ RateItem _mergeItemWithApi(
   double? eurRate,
   Map<String, CachedRateData> cache,
   Map<String, Map<String, dynamic>>? bigparaByKey,
+  GoldPriceState goldState,
+  TurkishMarketSnapshot? market,
 ) {
+  final quote = market?.quotes[item.id];
+  if (quote?.price != null) {
+    return RateItem(id: item.id, name: item.name, code: item.code, type: item.type,
+      lastPrice: quote!.price, buyPrice: quote.buy, sellPrice: quote.sell,
+      changePercent: quote.changePercent, lastUpdated: market!.updatedAt,
+      subtitle: market.isDelayed ? 'Gramhane · gecikmeli' : 'Gramhane',
+      assetType: item.assetType, goldPurity: item.goldPurity);
+  }
   // Bigpara'dan gelen tüm altın/gümüş/platin türleri
   final bpKey = _bigparaKeyForItemId(item.id);
   if (bpKey != null) {
@@ -460,28 +475,42 @@ RateItem _mergeItemWithApi(
         final changePercent = _numFromBigpara(data['changePercent']);
         final lastPrice = satis ?? alis ?? (alis != null && satis != null ? (alis + satis) / 2 : null);
         if (lastPrice != null && lastPrice > 0) {
-          const spread = 0.01;
           return RateItem(
             id: item.id,
             name: item.name,
             code: item.code,
             type: item.type,
-            buyPrice: alis ?? lastPrice * (1 - spread / 2),
-            sellPrice: satis ?? lastPrice * (1 + spread / 2),
+            buyPrice: alis,
+            sellPrice: satis,
             lastPrice: lastPrice,
             changePercent: changePercent ?? item.changePercent,
             dailyLow: item.dailyLow,
             dailyHigh: item.dailyHigh,
-            subtitle: item.subtitle,
+            subtitle: 'Bigpara',
             assetType: item.assetType,
             goldPurity: item.goldPurity,
             closingPrice: item.closingPrice,
-            lastUpdated: DateTime.now(),
           );
         }
       }
     }
-    // Bigpara kaynaklı ama veri yok (backend kapalı veya hata)
+    final gold = goldState.price;
+    if (item.id == 'gold_gram' && gold != null && gold.region == PriceRegion.turkey) {
+      return RateItem(
+        id: item.id, name: item.name, code: item.code, type: item.type,
+        lastPrice: gold.pricePerGram, lastUpdated: gold.lastUpdated,
+        subtitle: 'Referans fiyat', assetType: item.assetType, goldPurity: item.goldPurity,
+      );
+    }
+    final cachedMetal = cache[item.id];
+    if (cachedMetal != null) {
+      return RateItem(
+        id: item.id, name: item.name, code: item.code, type: item.type,
+        lastPrice: cachedMetal.lastPrice, lastUpdated: cachedMetal.lastUpdated,
+        subtitle: 'Referans fiyat', assetType: item.assetType, goldPurity: item.goldPurity,
+      );
+    }
+    // Kaynak yoksa tahmini bir değer üretme.
     return RateItem(
       id: item.id,
       name: item.name,
@@ -493,7 +522,7 @@ RateItem _mergeItemWithApi(
       changePercent: item.changePercent,
       spread: item.spread,
       spreadPercent: item.spreadPercent,
-      subtitle: 'Veri yok. Yenile.',
+      subtitle: 'Veri yok',
       assetType: item.assetType,
       goldPurity: item.goldPurity,
       dailyLow: null,
@@ -524,22 +553,20 @@ RateItem _mergeItemWithApi(
         goldPurity: item.goldPurity,
       );
     }
-    const spread = 0.003;
     return RateItem(
       id: item.id,
       name: item.name,
       code: item.code,
       type: item.type,
-      buyPrice: usdRate * (1 - spread / 2),
-      sellPrice: usdRate * (1 + spread / 2),
+      buyPrice: null,
+      sellPrice: null,
       lastPrice: usdRate,
       changePercent: item.changePercent,
       dailyLow: item.dailyLow,
       dailyHigh: item.dailyHigh,
-      subtitle: item.subtitle,
+      subtitle: 'Frankfurter · referans kur',
       assetType: item.assetType,
       goldPurity: item.goldPurity,
-      lastUpdated: DateTime.now(),
     );
   }
   if (item.id == 'fx_eur_try') {
@@ -560,37 +587,33 @@ RateItem _mergeItemWithApi(
         goldPurity: item.goldPurity,
       );
     }
-    const spread = 0.003;
     return RateItem(
       id: item.id,
       name: item.name,
       code: item.code,
       type: item.type,
-      buyPrice: eurRate * (1 - spread / 2),
-      sellPrice: eurRate * (1 + spread / 2),
+      buyPrice: null,
+      sellPrice: null,
       lastPrice: eurRate,
       changePercent: item.changePercent,
       dailyLow: item.dailyLow,
       dailyHigh: item.dailyHigh,
-      subtitle: item.subtitle,
+      subtitle: 'Frankfurter · referans kur',
       assetType: item.assetType,
       goldPurity: item.goldPurity,
-      lastUpdated: DateTime.now(),
     );
   }
 
-  // Önbellekten (maden + kripto). Alış < Satış, madenler %1, kripto %0,2 spread.
+  // API önbelleğindeki değerler; olmayan alış/satış değerlerini uydurmayız.
   final cached = cache[item.id];
   if (cached != null) {
-    final isCrypto = item.type == RateType.coin;
-    final spread = isCrypto ? 0.002 : 0.01;
     return RateItem(
       id: item.id,
       name: item.name,
       code: item.code,
       type: item.type,
-      buyPrice: cached.buyPrice ?? cached.lastPrice * (1 - spread / 2),
-      sellPrice: cached.sellPrice ?? cached.lastPrice * (1 + spread / 2),
+      buyPrice: cached.buyPrice,
+      sellPrice: cached.sellPrice,
       lastPrice: cached.lastPrice,
       changePercent: cached.changePercent ?? item.changePercent,
       dailyLow: cached.dailyLow ?? item.dailyLow,
@@ -663,23 +686,28 @@ final ratesProvider =
   return RatesNotifier();
 });
 
-class RatesPage extends ConsumerWidget {
+class RatesPage extends ConsumerStatefulWidget {
   const RatesPage({super.key});
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RatesPage> createState() => _RatesPageState();
+}
+
+class _RatesPageState extends ConsumerState<RatesPage> {
+  DateTime? _lastRefresh;
+  @override
+  Widget build(BuildContext context) {
     // Kurlar sekmesi açıldığında yenile: ilk açılış veya son yenilemeden 60 sn geçtiyse.
     // Throttle hemen başta uygulanır (yenileme bitmeden tekrar tetiklenmesin).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final lastAt = ref.read(lastRatesRefreshAtProvider);
+      if (!mounted) return;
       final now = DateTime.now();
-      final shouldRefresh = lastAt == null ||
-          now.difference(lastAt).inSeconds > 60;
+      final shouldRefresh = _lastRefresh == null || now.difference(_lastRefresh!).inSeconds > 60;
       if (shouldRefresh) {
-        ref.read(lastRatesRefreshAtProvider.notifier).state = now;
+        _lastRefresh = now;
         ref.read(usdTryRateProvider.notifier).refresh();
         ref.read(eurTryRateProvider.notifier).refresh();
         ref.read(bigparaByKeyProvider.notifier).refresh();
+        ref.read(goldPriceProvider.notifier).refresh();
         ref.read(ratesPricesCacheProvider.notifier).refresh();
       }
     });
@@ -778,19 +806,7 @@ class RatesPage extends ConsumerWidget {
         appBar: AppBar(
           centerTitle: false,
           titleSpacing: 16,
-          title: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Kurlar',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(width: 8),
-              const _LiveStatusBadge(),
-            ],
-          ),
+          title: const LocalizedText('Kurlar'),
           actions: [
             IconButton(
               onPressed: () {
@@ -811,19 +827,7 @@ class RatesPage extends ConsumerWidget {
               },
               icon: const Icon(
                 Icons.notifications_active_rounded,
-                color: Colors.redAccent,
               ),
-            ),
-            IconButton(
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const StatsPage(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.bar_chart_rounded),
-              tooltip: 'İstatistikler ve grafikler',
             ),
             IconButton(
               onPressed: () {
@@ -847,14 +851,15 @@ class RatesPage extends ConsumerWidget {
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async {
-                    ref.read(lastRatesRefreshAtProvider.notifier).state = DateTime.now();
+                    _lastRefresh = DateTime.now();
                     try {
                       await Future.wait([
                         ref.read(usdTryRateProvider.notifier).refresh(),
                         ref.read(eurTryRateProvider.notifier).refresh(),
                         ref.read(bigparaByKeyProvider.notifier).refresh(),
-                        ref.read(ratesPricesCacheProvider.notifier).refresh(),
-                      ]).timeout(const Duration(seconds: 20));
+                        ref.read(goldPriceProvider.notifier).refresh(),
+                      ]).timeout(const Duration(seconds: 25));
+                      await ref.read(ratesPricesCacheProvider.notifier).refresh();
                     } catch (_) {
                       // Timeout veya ağ hatası; yenileme biter, kullanıcı tekrar deneyebilir.
                     }
@@ -876,7 +881,7 @@ class RatesPage extends ConsumerWidget {
                       : ListView.separated(
                           itemCount: filteredItems.length,
                           separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 4),
                           itemBuilder: (context, index) {
                             final item = filteredItems[index];
                             final isFavorite =
@@ -895,17 +900,17 @@ class RatesPage extends ConsumerWidget {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  Icon(Icons.circle, size: 8, color: Colors.green.shade700),
+                  Icon(Icons.circle, size: 6, color: Theme.of(context).colorScheme.outline),
                   const SizedBox(width: 6),
-                  Text(
-                    'Son güncelleme: ${_formatLastUpdate(DateTime.now())}',
+                  Expanded(child: LocalizedText(
+                    'Veriler kaynaklarına göre güncellenir',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context)
                               .colorScheme
                               .onSurface
                               .withOpacity(0.65),
                         ),
-                  ),
+                  )),
                 ],
               ),
             ],
@@ -948,7 +953,7 @@ void _openSearchSheet(BuildContext context, WidgetRef ref) {
           children: [
             Row(
               children: [
-                Text(
+                LocalizedText(
                   'Varlık ara',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
@@ -985,7 +990,7 @@ void _openSearchSheet(BuildContext context, WidgetRef ref) {
                       Navigator.of(ctx).pop();
                     },
                     icon: const Icon(Icons.check_rounded),
-                    label: const Text('Uygula'),
+                    label: const LocalizedText('Uygula'),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -994,7 +999,7 @@ void _openSearchSheet(BuildContext context, WidgetRef ref) {
                     ref.read(ratesSearchQueryProvider.notifier).state = null;
                     Navigator.of(ctx).pop();
                   },
-                  child: const Text('Temizle'),
+                  child: const LocalizedText('Temizle'),
                 ),
               ],
             ),
@@ -1020,66 +1025,27 @@ class _RatesCategoryBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(ratesProvider.notifier);
 
-    Widget chip(RateCategory cat, String label,
-        {IconData? icon, bool isStar = false}) {
-      final selected = state.category == cat;
-      final bgColor =
-          selected ? Theme.of(context).colorScheme.primary : Colors.transparent;
-      final fgColor = selected
-          ? Colors.white
-          : (isStar
-              ? Colors.amber
-              : Theme.of(context).colorScheme.onSurface.withOpacity(0.85));
-
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: TextButton.icon(
-          style: TextButton.styleFrom(
-            backgroundColor: bgColor,
-            foregroundColor: fgColor,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(999),
-              side: BorderSide(
-                color: selected
-                    ? Theme.of(context).colorScheme.primary
-                    : Colors.grey.withOpacity(0.4),
-              ),
-            ),
-          ),
-          onPressed: () => notifier.setCategory(cat),
-          icon: icon != null
-              ? Icon(
-                  icon,
-                  size: 18,
-                )
-              : const SizedBox.shrink(),
-          label: Text(
-            label,
-            overflow: TextOverflow.visible,
-          ),
-        ),
-      );
+    Widget chip(RateCategory category, String label) {
+      final selected = state.category == category;
+      final theme = Theme.of(context);
+      final dark = theme.brightness == Brightness.dark;
+      return Padding(padding: const EdgeInsets.only(right: 8), child: TextButton(
+        onPressed: () => notifier.setCategory(category),
+        style: TextButton.styleFrom(
+          backgroundColor: selected ? (dark ? const Color(0xFFE1C488) : const Color(0xFF252933)) : theme.colorScheme.surface,
+          foregroundColor: selected ? (dark ? const Color(0xFF1D1D1D) : Colors.white) : theme.colorScheme.onSurface,
+          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
+          shape: const StadiumBorder(), textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        ), child: LocalizedText(label),
+      ));
     }
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          chip(RateCategory.all, 'Tümü', icon: Icons.grid_view_rounded),
-          chip(RateCategory.currency, 'Döviz', icon: Icons.attach_money_rounded),
-          chip(RateCategory.metals, 'Altın / Maden', icon: Icons.diamond_rounded),
-          chip(RateCategory.coins, 'Coinler',
-              icon: Icons.currency_bitcoin_rounded),
-          chip(
-            RateCategory.favorites,
-            'Favorilerim',
-            icon: Icons.star_rounded,
-            isStar: true,
-          ),
-        ],
-      ),
-    );
+    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+      chip(RateCategory.all, 'Tümü'),
+      chip(RateCategory.currency, 'Döviz'),
+      chip(RateCategory.metals, 'Altın & maden'),
+      chip(RateCategory.coins, 'Kripto'),
+      chip(RateCategory.favorites, 'Favoriler'),
+    ]));
   }
 }
 
@@ -1095,7 +1061,7 @@ class _MetalFilters extends ConsumerWidget {
     Widget assetChip(AssetType? type, String label) {
       final selected = state.selectedAssetType == type;
       return ChoiceChip(
-        label: Text(label),
+        label: LocalizedText(label),
         selected: selected,
         onSelected: (_) {
           notifier.setSelectedAssetType(selected ? null : type);
@@ -1106,7 +1072,7 @@ class _MetalFilters extends ConsumerWidget {
     Widget purityChip(GoldPurity? purity, String label) {
       final selected = state.selectedGoldPurity == purity;
       return ChoiceChip(
-        label: Text(label),
+        label: LocalizedText(label),
         selected: selected,
         onSelected: (_) {
           notifier.setSelectedGoldPurity(selected ? null : purity);
@@ -1117,7 +1083,7 @@ class _MetalFilters extends ConsumerWidget {
     Widget metalGroupChip(String? group, String label) {
       final selected = state.selectedMetalGroup == group;
       return ChoiceChip(
-        label: Text(label),
+        label: LocalizedText(label),
         selected: selected,
         onSelected: (_) {
           notifier.setSelectedMetalGroup(selected ? null : group);
@@ -1128,7 +1094,7 @@ class _MetalFilters extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Maden türü'),
+        const LocalizedText('Maden türü'),
         const SizedBox(height: 6),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -1148,7 +1114,7 @@ class _MetalFilters extends ConsumerWidget {
         ),
         if (state.selectedMetalGroup == 'gold') ...[
           const SizedBox(height: 8),
-          const Text('Altın türü'),
+          const LocalizedText('Altın türü'),
           const SizedBox(height: 6),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -1164,7 +1130,7 @@ class _MetalFilters extends ConsumerWidget {
           ),
           if (state.selectedAssetType != null) ...[
             const SizedBox(height: 8),
-            const Text('Ayar'),
+            const LocalizedText('Ayar'),
             const SizedBox(height: 6),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -1218,24 +1184,15 @@ class _RateCardState extends ConsumerState<_RateCard> {
 
   Widget _metalAvatar(
       BuildContext context, RateItem item, Color assetColor, double radius) {
-    final isLight = _isLightColor(assetColor);
-    final textColor = isLight ? const Color(0xFF5A5A5A) : assetColor;
-    return CircleAvatar(
-      backgroundColor: assetColor.withOpacity(0.22),
-      foregroundColor: textColor,
-      radius: radius,
-      child: Text(
-        item.code,
-        style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+    final theme = Theme.of(context);
+    final color = item.type == RateType.metal ? theme.colorScheme.primary : assetColor;
+    return Container(
+      width: radius * 2, height: radius * 2,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)),
+      child: FittedBox(fit: BoxFit.scaleDown, child: Padding(padding: const EdgeInsets.all(5), child: LocalizedText(item.code,
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: item.type == RateType.metal ? color : theme.colorScheme.onSurface)))),
     );
-  }
-
-  bool _isLightColor(Color c) {
-    return c.computeLuminance() > 0.6;
   }
 
   @override
@@ -1255,7 +1212,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
     final change = item.changePercent;
     final isUp = (change ?? 0) >= 0;
     final changeColor =
-        change == null ? Colors.grey : (isUp ? Colors.green : Colors.red);
+        change == null ? Colors.grey : (isUp ? const Color(0xFF42866B) : const Color(0xFFB75F59));
 
     final allRatesItems = ref.watch(ratesListProvider);
     final vendors = allRatesItems
@@ -1274,16 +1231,16 @@ class _RateCardState extends ConsumerState<_RateCard> {
 
     final assetColor = _assetColor(item.id, item.type);
     final theme = Theme.of(context);
-    final buy = item.buyPrice ?? (price != null ? price * 0.98 : null);
-    final sell = item.sellPrice ?? price;
-    final low = item.dailyLow ?? (price != null ? price * 0.98 : null);
-    final high = item.dailyHigh ?? (price != null ? price * 1.02 : null);
-    final closing = item.closingPrice ?? price;
-    final lastUpdated = item.lastUpdated ?? DateTime.now();
+    final buy = item.buyPrice;
+    final sell = item.sellPrice;
+    final low = item.dailyLow;
+    final high = item.dailyHigh;
+    final closing = item.closingPrice;
+    final lastUpdated = item.lastUpdated;
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1301,14 +1258,14 @@ class _RateCardState extends ConsumerState<_RateCard> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
+                          LocalizedText(
                             item.name,
                             style: const TextStyle(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text(
+                          LocalizedText(
                             item.code,
                             style: TextStyle(
                               fontSize: 12,
@@ -1320,7 +1277,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                           ),
                           if (item.subtitle != null) ...[
                             const SizedBox(height: 2),
-                            Text(
+                            LocalizedText(
                               item.subtitle!,
                               style: TextStyle(
                                 fontSize: 11,
@@ -1332,66 +1289,26 @@ class _RateCardState extends ConsumerState<_RateCard> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        if (price != null)
-                          Text(
-                            '₺${formatMoney(price)}',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        if (change != null) ...[
-                          const SizedBox(width: 6),
-                          Icon(
-                            isUp
-                                ? Icons.arrow_upward_rounded
-                                : Icons.arrow_downward_rounded,
-                            size: 16,
-                            color: changeColor,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            '${isUp ? '+' : ''}${change.toStringAsFixed(2)}%',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: changeColor,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(width: 10),
-                        Icon(
-                          Icons.show_chart_rounded,
-                          size: 20,
-                          color: theme.colorScheme.primary.withOpacity(0.8),
+                    if (price != null)
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            LocalizedText('₺${formatMoney(price)}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                            if (change != null)
+                              LocalizedText('${isUp ? '+' : ''}${change.toStringAsFixed(2)}%',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: changeColor)),
+                          ],
                         ),
-                        const SizedBox(width: 6),
-                        Icon(
-                          Icons.more_horiz_rounded,
-                          size: 20,
-                          color: theme.colorScheme.onSurface.withOpacity(0.6),
-                        ),
-                        const SizedBox(width: 2),
-                        IconButton(
-                          onPressed: widget.onToggleFavorite,
-                          style: IconButton.styleFrom(
-                            minimumSize: const Size(40, 40),
-                            padding: EdgeInsets.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          icon: Icon(
-                            widget.isFavorite
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            size: 22,
-                            color: widget.isFavorite ? Colors.amber : Colors.grey,
-                          ),
-                        ),
-                      ],
+                      ),
+                    IconButton(
+                      onPressed: widget.onToggleFavorite,
+                      tooltip: widget.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle',
+                      style: IconButton.styleFrom(minimumSize: const Size(40, 40), padding: EdgeInsets.zero),
+                      icon: Icon(widget.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+                        size: 22, color: widget.isFavorite ? const Color(0xFFB38B4C) : theme.colorScheme.outline),
                     ),
                   ],
                 ),
@@ -1413,9 +1330,9 @@ class _RateCardState extends ConsumerState<_RateCard> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: _detailPriceCell(context, 'DÜŞÜK', low, Colors.red)),
+                  Expanded(child: _detailPriceCell(context, 'DÜŞÜK', low, const Color(0xFFB75F59))),
                   const SizedBox(width: 8),
-                  Expanded(child: _detailPriceCell(context, 'YÜKSEK', high, Colors.green)),
+                  Expanded(child: _detailPriceCell(context, 'YÜKSEK', high, const Color(0xFF42866B))),
                 ],
               ),
               const SizedBox(height: 14),
@@ -1437,7 +1354,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                           color: Colors.redAccent,
                         ),
                       ),
-                      label: const Text('Alarm Oluştur'),
+                      label: const LocalizedText('Alarm Oluştur'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.colorScheme.primary,
                       ),
@@ -1450,9 +1367,9 @@ class _RateCardState extends ConsumerState<_RateCard> {
                       icon: Icon(
                         widget.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
                         size: 18,
-                        color: widget.isFavorite ? Colors.amber : null,
+                        color: widget.isFavorite ? const Color(0xFFB38B4C) : null,
                       ),
-                      label: Text(widget.isFavorite ? 'Favoriden Çıkar' : 'Favorilere Ekle'),
+                      label: LocalizedText(widget.isFavorite ? 'Favoriden Çıkar' : 'Favorilere Ekle'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.colorScheme.onSurface,
                       ),
@@ -1468,7 +1385,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                     children: [
                       Icon(Icons.nightlight_round, size: 16, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                       const SizedBox(width: 6),
-                      Text(
+                      LocalizedText(
                         'Kapanış: ${closing != null ? '₺${formatMoney(closing)}' : '-'}',
                         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.8)),
                       ),
@@ -1478,8 +1395,8 @@ class _RateCardState extends ConsumerState<_RateCard> {
                     children: [
                       Icon(Icons.access_time_rounded, size: 16, color: theme.colorScheme.onSurface.withOpacity(0.6)),
                       const SizedBox(width: 6),
-                      Text(
-                        _formatTime(lastUpdated),
+                      LocalizedText(
+                        lastUpdated != null ? _formatTime(lastUpdated) : '—',
                         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.8)),
                       ),
                     ],
@@ -1505,7 +1422,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
+                              LocalizedText(
                                 'Diğer fiyatlar (${vendors.length} satıcı)',
                                 style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                               ),
@@ -1518,7 +1435,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                           ),
                           if (_showVendors) ...[
                             const SizedBox(height: 6),
-                            Text(
+                            LocalizedText(
                               'En düşük alış fiyatından yükseğe doğru sıralanmıştır.',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurface.withOpacity(0.6),
@@ -1546,10 +1463,12 @@ class _RateCardState extends ConsumerState<_RateCard> {
   }
 
   String _formatTime(DateTime dt) {
-    final h = dt.hour.toString().padLeft(2, '0');
-    final m = dt.minute.toString().padLeft(2, '0');
-    final s = dt.second.toString().padLeft(2, '0');
-    return '$h:$m:$s';
+    final local = dt.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    final h = local.hour.toString().padLeft(2, '0');
+    final m = local.minute.toString().padLeft(2, '0');
+    return '$day.$month $h:$m';
   }
 
   Widget _detailPriceCell(BuildContext context, String label, double? value, Color? valueColor) {
@@ -1557,14 +1476,14 @@ class _RateCardState extends ConsumerState<_RateCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        LocalizedText(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onSurface.withOpacity(0.65),
           ),
         ),
         const SizedBox(height: 2),
-        Text(
+        LocalizedText(
           value != null ? '₺${formatMoney(value)}' : '-',
           style: theme.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w600,
@@ -1604,7 +1523,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                 children: [
                   Row(
                     children: [
-                      Text(
+                      LocalizedText(
                         'Fiyat alarmı oluştur',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
@@ -1618,7 +1537,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  LocalizedText(
                     item.name,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface.withOpacity(0.8),
@@ -1626,7 +1545,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                   ),
                   if (currentPrice != null) ...[
                     const SizedBox(height: 4),
-                    Text(
+                    LocalizedText(
                       'Anlık fiyat: ₺${formatMoney(currentPrice)}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface.withOpacity(0.7),
@@ -1634,7 +1553,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  Text(
+                  LocalizedText(
                     'Koşul',
                     style: theme.textTheme.labelSmall,
                   ),
@@ -1642,7 +1561,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                   Row(
                     children: [
                       ChoiceChip(
-                        label: const Text('ÜZERİNE çıkarsa'),
+                        label: const LocalizedText('ÜZERİNE çıkarsa'),
                         selected: direction == AlarmDirection.above,
                         onSelected: (_) {
                           setModalState(() {
@@ -1652,7 +1571,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
-                        label: const Text('ALTINA düşerse'),
+                        label: const LocalizedText('ALTINA düşerse'),
                         selected: direction == AlarmDirection.below,
                         onSelected: (_) {
                           setModalState(() {
@@ -1681,7 +1600,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                         if (value == null) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Geçerli bir hedef fiyat gir.'),
+                              content: LocalizedText('Geçerli bir hedef fiyat gir.'),
                             ),
                           );
                           return;
@@ -1695,7 +1614,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                         Navigator.of(context).pop();
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(
+                            content: LocalizedText(
                               '${item.name} için ₺${formatMoney(value)} seviyesinde alarm kaydedildi.',
                             ),
                             duration: const Duration(seconds: 2),
@@ -1703,7 +1622,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                         );
                       },
                       icon: const Icon(Icons.notifications_active_rounded),
-                      label: const Text('Alarmı Kaydet'),
+                      label: const LocalizedText('Alarmı Kaydet'),
                     ),
                   ),
                 ],
@@ -1743,7 +1662,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
+                      LocalizedText(
                         widget.item.name,
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
@@ -1757,13 +1676,13 @@ class _RateCardState extends ConsumerState<_RateCard> {
                           ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(999),
-                            color: Colors.green.withOpacity(0.12),
+                            color: const Color(0xFF42866B).withOpacity(0.12),
                           ),
-                          child: Text(
+                          child: LocalizedText(
                             'Makas %${spreadPct.toStringAsFixed(2)}',
                             style: const TextStyle(
                               fontSize: 11,
-                              color: Colors.green,
+                              color: const Color(0xFF42866B),
                             ),
                           ),
                         ),
@@ -1780,7 +1699,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                   ),
                   if (widget.item.subtitle != null) ...[
                     const SizedBox(height: 4),
-                    Text(
+                    LocalizedText(
                       widget.item.subtitle!,
                       style: const TextStyle(
                         fontSize: 11,
@@ -1797,7 +1716,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
                 widget.isFavorite
                     ? Icons.star_rounded
                     : Icons.star_border_rounded,
-                color: widget.isFavorite ? Colors.amber : Colors.grey,
+                color: widget.isFavorite ? const Color(0xFFB38B4C) : Colors.grey,
               ),
             ),
           ],
@@ -1810,7 +1729,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        LocalizedText(
           label,
           style: const TextStyle(
             fontSize: 11,
@@ -1818,7 +1737,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
+        LocalizedText(
           value != null ? '₺${formatMoney(value)}' : '-',
           style: const TextStyle(
             fontSize: 13,
@@ -1857,13 +1776,13 @@ class VendorComparisonPage extends ConsumerWidget {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: Text(assetName),
+          title: LocalizedText(assetName),
         ),
         body: Padding(
           padding: const EdgeInsets.all(16),
           child: vendors.isEmpty
               ? Center(
-                  child: Text(
+                  child: LocalizedText(
                     'Bu varlık için kayıtlı banka fiyatı bulunmuyor.',
                     style: Theme.of(context).textTheme.bodyMedium,
                     textAlign: TextAlign.center,
@@ -1903,7 +1822,7 @@ class VendorComparisonPage extends ConsumerWidget {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
+                                      LocalizedText(
                                         v.name,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
@@ -1918,14 +1837,14 @@ class VendorComparisonPage extends ConsumerWidget {
                                           decoration: BoxDecoration(
                                             borderRadius:
                                                 BorderRadius.circular(999),
-                                            color: Colors.green
+                                            color: const Color(0xFF42866B)
                                                 .withOpacity(0.12),
                                           ),
-                                          child: Text(
+                                          child: LocalizedText(
                                             'Makas %${spreadPct.toStringAsFixed(2)}',
                                             style: const TextStyle(
                                               fontSize: 11,
-                                              color: Colors.green,
+                                              color: const Color(0xFF42866B),
                                             ),
                                           ),
                                         ),
@@ -1979,7 +1898,7 @@ class _VendorComparisonValueColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        LocalizedText(
           label,
           style: const TextStyle(
             fontSize: 11,
@@ -1987,7 +1906,7 @@ class _VendorComparisonValueColumn extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
+        LocalizedText(
           value != null ? '₺${value!.toStringAsFixed(2)}' : '-',
           style: const TextStyle(
             fontSize: 13,
@@ -2052,7 +1971,7 @@ class _VendorListInline extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        LocalizedText(
                           v.name,
                           style: const TextStyle(
                             fontSize: 13,
@@ -2064,7 +1983,7 @@ class _VendorListInline extends StatelessWidget {
                           Row(
                             children: [
                               if (v.buyPrice != null)
-                                Text(
+                                LocalizedText(
                                   'Alış: ₺${formatMoney(v.buyPrice!)}',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -2074,7 +1993,7 @@ class _VendorListInline extends StatelessWidget {
                               if (v.buyPrice != null && v.sellPrice != null)
                                 const SizedBox(width: 8),
                               if (v.sellPrice != null)
-                                Text(
+                                LocalizedText(
                                   'Satış: ₺${formatMoney(v.sellPrice!)}',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -2087,7 +2006,7 @@ class _VendorListInline extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Text(
+                  LocalizedText(
                     v.sellPrice != null
                         ? '₺${formatMoney(v.sellPrice!)}'
                         : (v.buyPrice != null
@@ -2123,7 +2042,7 @@ class _VendorListInline extends StatelessWidget {
                     ),
                   );
                 },
-                child: const Text('Tümünü gör'),
+                child: const LocalizedText('Tümünü gör'),
               ),
             ),
           ),
@@ -2177,20 +2096,20 @@ class _LiveStatusBadgeState extends State<_LiveStatusBadge>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: Colors.green.withOpacity(0.15),
+            color: const Color(0xFF42866B).withOpacity(0.15),
             borderRadius: BorderRadius.circular(999),
           ),
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.circle, size: 8, color: Colors.green),
+              Icon(Icons.circle, size: 8, color: const Color(0xFF42866B)),
               SizedBox(width: 6),
-              Text(
-                'Canlı',
+              LocalizedText(
+                'Piyasa',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Colors.green,
+                  color: const Color(0xFF42866B),
                 ),
               ),
             ],

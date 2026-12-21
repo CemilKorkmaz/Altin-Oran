@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -68,7 +69,7 @@ class TransactionDetailPage extends ConsumerWidget {
           (tx.direction == TransactionDirection.buy ? 'Alış' : 'Satış');
     }
     final directionColor =
-        tx.direction == TransactionDirection.buy ? Colors.green : Colors.red;
+        tx.direction == TransactionDirection.buy ? const Color(0xFF42866B) : const Color(0xFFB75F59);
 
     final assetLabel = _isGoldAssetType(tx.assetType) && tx.goldPurity != null
         ? '${_assetTypeLabel(tx.assetType)} (${_goldPurityLabel(tx.goldPurity!)})'
@@ -77,15 +78,15 @@ class TransactionDetailPage extends ConsumerWidget {
     final unitLabel = _assetUnitLabel(tx.assetType);
 
     Color pnlColor(double v) {
-      if (v > 0) return Colors.green;
-      if (v < 0) return Colors.red;
+      if (v > 0) return const Color(0xFF42866B);
+      if (v < 0) return const Color(0xFFB75F59);
       return Theme.of(context).colorScheme.onSurface.withOpacity(0.7);
     }
 
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: Text(assetLabel),
+          title: LocalizedText(assetLabel),
         ),
         body: Padding(
           padding: const EdgeInsets.all(16),
@@ -109,7 +110,7 @@ class TransactionDetailPage extends ConsumerWidget {
                               color: directionColor.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(999),
                             ),
-                            child: Text(
+                            child: LocalizedText(
                               directionLabel,
                               style: TextStyle(
                                 fontSize: 13,
@@ -118,7 +119,7 @@ class TransactionDetailPage extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          Text(
+                          LocalizedText(
                             '₺${formatMoney(tx.totalValue)}',
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
@@ -133,7 +134,7 @@ class TransactionDetailPage extends ConsumerWidget {
                       if (isGold && grams > 0)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text(
+                          child: LocalizedText(
                             'Gram karşılığı: ${grams.toStringAsFixed(4)} gr',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
@@ -161,7 +162,7 @@ class TransactionDetailPage extends ConsumerWidget {
                       if (tx.note != null &&
                           tx.note!.trim().isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        Text(
+                        LocalizedText(
                           'Not',
                           style: Theme.of(context)
                               .textTheme
@@ -169,7 +170,7 @@ class TransactionDetailPage extends ConsumerWidget {
                               ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        LocalizedText(
                           tx.note!,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
@@ -186,7 +187,7 @@ class TransactionDetailPage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        LocalizedText(
                           'Anlık durum (altın fiyatına göre)',
                           style: Theme.of(context)
                               .textTheme
@@ -218,7 +219,7 @@ class TransactionDetailPage extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
+                            LocalizedText(
                               'Bu işlem için anlık kâr / zarar',
                               style: Theme.of(context)
                                   .textTheme
@@ -230,7 +231,7 @@ class TransactionDetailPage extends ConsumerWidget {
                                         .withOpacity(0.8),
                                   ),
                             ),
-                            Text(
+                            LocalizedText(
                               '₺${formatMoney(pnl)}',
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
@@ -256,7 +257,7 @@ class TransactionDetailPage extends ConsumerWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: Text(
+          child: LocalizedText(
             label,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context)
@@ -267,7 +268,7 @@ class TransactionDetailPage extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Text(
+        LocalizedText(
           value,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),

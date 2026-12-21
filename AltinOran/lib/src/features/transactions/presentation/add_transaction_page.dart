@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -179,7 +180,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_saveError!),
+          content: LocalizedText(_saveError!),
           backgroundColor: Theme.of(context).colorScheme.error,
           behavior: SnackBarBehavior.floating,
         ),
@@ -195,7 +196,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_saveError!),
+          content: LocalizedText(_saveError!),
           backgroundColor: Theme.of(context).colorScheme.error,
           behavior: SnackBarBehavior.floating,
         ),
@@ -221,7 +222,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_saveError!),
+            content: LocalizedText(_saveError!),
             backgroundColor: Theme.of(context).colorScheme.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -357,7 +358,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: Text(title),
+          title: LocalizedText(title),
         ),
         body: Padding(
           padding: const EdgeInsets.all(16),
@@ -377,7 +378,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
+                          child: LocalizedText(
                             _saveError!,
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.onErrorContainer,
@@ -391,7 +392,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                 ),
                 const SizedBox(height: 16),
               ],
-              const Text(
+              const LocalizedText(
                 'İşlem türü',
                 style: TextStyle(
                   fontSize: 16,
@@ -430,7 +431,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                                       : const Color(0xFF22C55E),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
+                                LocalizedText(
                                   'Alış',
                                   style: TextStyle(
                                     fontSize: 18,
@@ -473,7 +474,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                                       : const Color(0xFFEF4444),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
+                                LocalizedText(
                                   'Satış',
                                   style: TextStyle(
                                     fontSize: 18,
@@ -494,7 +495,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
               ),
               const SizedBox(height: 20),
               if (canSell) ...[
-                const Text('Varlık türü'),
+                const LocalizedText('Varlık türü'),
                 const SizedBox(height: 8),
                 _buildCategoryBar(context),
                 const SizedBox(height: 8),
@@ -508,13 +509,13 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                 if (_isGoldAssetType(_selectedAssetType) &&
                     _selectedAssetType != AssetType.onsAltin) ...[
                   const SizedBox(height: 12),
-                  const Text('Altın ayarı'),
+                  const LocalizedText('Altın ayarı'),
                   const SizedBox(height: 8),
                   _buildGoldPurityBar(context, holdings),
                 ],
               ] else ...[
                 const SizedBox(height: 8),
-                const Text(
+                const LocalizedText(
                   'Satış yapabileceğin bir varlık bulunmuyor. '
                   'Önce birikim eklemelisin.',
                 ),
@@ -522,7 +523,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
               ],
               if (canSell) ...[
                 const SizedBox(height: 16),
-                Text(
+                LocalizedText(
                   _direction == TransactionDirection.buy
                       ? 'Alış kanalı'
                       : 'Satış kanalı',
@@ -538,78 +539,78 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                     if (_useManualPrice) ...const [
                       DropdownMenuItem(
                         value: PurchaseChannel.kuyumcuMagaza,
-                        child: Text('Kuyumcu (mağaza)'),
+                        child: LocalizedText('Kuyumcu (mağaza)'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.kuyumcuOnline,
-                        child: Text('Kuyumcu (online / web)'),
+                        child: LocalizedText('Kuyumcu (online / web)'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.aileArkadas,
-                        child: Text('Aile / arkadaş arası'),
+                        child: LocalizedText('Aile / arkadaş arası'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.bankaMobil,
-                        child: Text('Banka mobil / internet şubesi'),
+                        child: LocalizedText('Banka mobil / internet şubesi'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.bankaSube,
-                        child: Text('Banka şubesi'),
+                        child: LocalizedText('Banka şubesi'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.dovizBurosu,
-                        child: Text('Döviz bürosu'),
+                        child: LocalizedText('Döviz bürosu'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.borsaViop,
-                        child: Text('Borsa / VİOP'),
+                        child: LocalizedText('Borsa / VİOP'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.onlineAltinPlatformu,
-                        child: Text('Online altın platformu'),
+                        child: LocalizedText('Online altın platformu'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.kriptoBorsasi,
-                        child: Text('Kripto borsası (tokenize altın vb.)'),
+                        child: LocalizedText('Kripto borsası (tokenize altın vb.)'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.isverenPrimIkramiye,
-                        child: Text('İşveren (prim / ikramiye olarak)'),
+                        child: LocalizedText('İşveren (prim / ikramiye olarak)'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.diger,
-                        child: Text('Diğer'),
+                        child: LocalizedText('Diğer'),
                       ),
                     ] else ...const [
                       // Fiyat kaynağı seçiliyse fiyatı piyasadan alıyoruz:
                       // Kuyumcu / aile / işveren gibi senaryoları gizle.
                       DropdownMenuItem(
                         value: PurchaseChannel.bankaMobil,
-                        child: Text('Banka mobil / internet şubesi'),
+                        child: LocalizedText('Banka mobil / internet şubesi'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.bankaSube,
-                        child: Text('Banka şubesi'),
+                        child: LocalizedText('Banka şubesi'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.dovizBurosu,
-                        child: Text('Döviz bürosu'),
+                        child: LocalizedText('Döviz bürosu'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.borsaViop,
-                        child: Text('Borsa / VİOP'),
+                        child: LocalizedText('Borsa / VİOP'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.onlineAltinPlatformu,
-                        child: Text('Online altın platformu'),
+                        child: LocalizedText('Online altın platformu'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.kriptoBorsasi,
-                        child: Text('Kripto borsası (tokenize altın vb.)'),
+                        child: LocalizedText('Kripto borsası (tokenize altın vb.)'),
                       ),
                       DropdownMenuItem(
                         value: PurchaseChannel.diger,
-                        child: Text('Diğer'),
+                        child: LocalizedText('Diğer'),
                       ),
                     ],
                   ],
@@ -618,7 +619,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                   },
                 ),
                 const SizedBox(height: 16),
-                const Text('Miktar'),
+                const LocalizedText('Miktar'),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _amountController,
@@ -629,7 +630,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text('Tarih ve saat'),
+                const LocalizedText('Tarih ve saat'),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -637,7 +638,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                       child: OutlinedButton.icon(
                         onPressed: _pickDate,
                         icon: const Icon(Icons.calendar_today_rounded),
-                        label: Text(dateLabel),
+                        label: LocalizedText(dateLabel),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -645,7 +646,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                       child: OutlinedButton.icon(
                         onPressed: _pickTime,
                         icon: const Icon(Icons.access_time_rounded),
-                        label: Text(timeLabel),
+                        label: LocalizedText(timeLabel),
                       ),
                     ),
                   ],
@@ -653,7 +654,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                 const SizedBox(height: 16),
                 _buildPriceSection(context),
                 const SizedBox(height: 16),
-                const Text('Not (opsiyonel)'),
+                const LocalizedText('Not (opsiyonel)'),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _noteController,
@@ -667,7 +668,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: _save,
-                    child: const Text('Kaydet'),
+                    child: const LocalizedText('Kaydet'),
                   ),
                 ),
               ],
@@ -779,7 +780,7 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
             ),
             onPressed: () => _onCategoryChanged(cat),
             icon: Icon(icon, size: 18),
-            label: Text(
+            label: LocalizedText(
               label,
               overflow: TextOverflow.ellipsis,
             ),
@@ -868,7 +869,7 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
-              label: Text(opt.label),
+              label: LocalizedText(opt.label),
               selected: selected,
               onSelected: (_) => _onAssetOptionSelected(opt.type, opt.customAssetId),
             ),
@@ -933,11 +934,11 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
       items: [
         const DropdownMenuItem<SupportedAsset>(
           value: null,
-          child: Text('— Coin seçin —'),
+          child: LocalizedText('— Coin seçin —'),
         ),
         ...cryptoList.map((a) => DropdownMenuItem<SupportedAsset>(
               value: a,
-              child: Text('${a.name} (${a.symbol ?? a.id})'),
+              child: LocalizedText('${a.name} (${a.symbol ?? a.id})'),
             )),
       ],
       onChanged: (SupportedAsset? a) {
@@ -998,7 +999,7 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
-              label: Text(label(p)),
+              label: LocalizedText(label(p)),
               selected: selected,
               onSelected: (_) => _onGoldPurityChanged(p),
             ),
@@ -1016,7 +1017,7 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Birim fiyat'),
+          const LocalizedText('Birim fiyat'),
           const SizedBox(height: 8),
           TextField(
             controller: _priceController,
@@ -1036,8 +1037,8 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
       children: [
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Fiyatı manuel girmek istiyorum'),
-          subtitle: const Text(
+          title: const LocalizedText('Fiyatı manuel girmek istiyorum'),
+          subtitle: const LocalizedText(
             'İşaretlersen birim fiyatı kendin yazarsın. '
             'İşaretlemezsen seçtiğin kaynaktan otomatik fiyat getirilmeye çalışılır.',
           ),
@@ -1046,7 +1047,7 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
         ),
         const SizedBox(height: 8),
         if (_useManualPrice) ...[
-          const Text('Birim fiyat'),
+          const LocalizedText('Birim fiyat'),
           const SizedBox(height: 8),
           TextField(
             controller: _priceController,
@@ -1067,29 +1068,29 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
             items: const [
               DropdownMenuItem(
                 value: PriceSource.kapalicarsi,
-                child: Text('Kapalıçarşı (spot)'),
+                child: LocalizedText('Kapalıçarşı (spot)'),
               ),
               DropdownMenuItem(
                 value: PriceSource.bankalar,
-                child: Text('Bankalar (altın hesabı)'),
+                child: LocalizedText('Bankalar (altın hesabı)'),
               ),
               DropdownMenuItem(
                 value: PriceSource.kitco,
-                child: Text('Kitco'),
+                child: LocalizedText('Kitco'),
               ),
               DropdownMenuItem(
                 value: PriceSource.comex,
-                child: Text('COMEX'),
+                child: LocalizedText('COMEX'),
               ),
               DropdownMenuItem(
                 value: PriceSource.bloomberg,
-                child: Text('Bloomberg'),
+                child: LocalizedText('Bloomberg'),
               ),
             ],
             onChanged: _onPriceSourceChanged,
           ),
           const SizedBox(height: 16),
-          const Text('Birim fiyat'),
+          const LocalizedText('Birim fiyat'),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -1117,7 +1118,7 @@ extension _AddTransactionPageStateUi on _AddTransactionPageState {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.cloud_download_rounded),
-                label: const Text('Fiyatı getir'),
+                label: const LocalizedText('Fiyatı getir'),
               ),
             ],
           ),

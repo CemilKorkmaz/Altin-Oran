@@ -5,17 +5,47 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../../transactions/domain/investment_transaction.dart';
+import '../../settings/application/settings_providers.dart';
 import '../domain/gold_price.dart';
 import '../domain/supported_asset.dart';
 import 'api_config.dart';
 import 'bigpara_gold_api_client.dart';
 import 'canlidoviz_client.dart';
 import 'kapalicarsi_client.dart';
+import 'metal_price_parser.dart';
+import 'turkish_market_client.dart';
 
 const _troyOunceToGram = 31.1034768;
 
 final httpClientProvider = Provider<http.Client>((ref) {
   return http.Client();
+});
+
+/// One shared request and cache for all screens. Never replaces good data with an error.
+class TurkishMarketNotifier extends StateNotifier<TurkishMarketSnapshot?> {
+  TurkishMarketNotifier(this._client) : super(null) {
+    refresh();
+  }
+  final TurkishMarketClient _client;
+  Future<TurkishMarketSnapshot?>? _inFlight;
+
+  Future<TurkishMarketSnapshot?> refresh() {
+    if (_inFlight != null) return _inFlight!;
+    final pending = _load();
+    _inFlight = pending;
+    return pending.whenComplete(() { _inFlight = null; });
+  }
+
+  Future<TurkishMarketSnapshot?> _load() async {
+    final result = await _client.fetch();
+    if (mounted && result != null) state = result;
+    return result;
+  }
+
+}
+
+final turkishMarketProvider = StateNotifierProvider<TurkishMarketNotifier, TurkishMarketSnapshot?>((ref) {
+  return TurkishMarketNotifier(TurkishMarketClient(ref.read(httpClientProvider)));
 });
 
 final kapalicarsiClientProvider = Provider<KapalicarsiClient>((ref) {
@@ -38,7 +68,7 @@ class BigparaByKeyNotifier extends StateNotifier<Map<String, Map<String, dynamic
   Future<void> refresh() async {
     final client = _ref.read(bigparaGoldApiClientProvider);
     final byKey = await client.fetchAllByKey();
-    state = byKey;
+    if (mounted) state = byKey;
   }
 }
 
@@ -100,21 +130,29 @@ final supportedAssetByIdProvider = Provider.family<SupportedAsset?, String>((ref
 });
 
 class GoldPriceNotifier extends StateNotifier<GoldPriceState> {
-  GoldPriceNotifier(this._ref) : super(GoldPriceState.initial());
+  GoldPriceNotifier(this._ref) : super(GoldPriceState.initial()) {
+    refresh();
+  }
 
   final Ref _ref;
+  int _requestId = 0;
 
   Future<void> refresh() async {
+    final requestId = ++_requestId;
     final region = _ref.read(selectedRegionProvider);
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    final feed = _ref.read(appSettingsProvider).goldFeed;
+    state = GoldPriceState(isLoading: true);
+
     try {
       final newPrice = await _fetchFromApi(region);
+      if (!mounted || requestId != _requestId || _ref.read(selectedRegionProvider) != region || _ref.read(appSettingsProvider).goldFeed != feed) return;
       state = GoldPriceState(
         isLoading: false,
         price: newPrice,
-        previousPrice: state.price ?? newPrice,
+        previousPrice: state.price?.region == region ? state.price : newPrice,
       );
     } catch (e, st) {
+      if (!mounted || requestId != _requestId || _ref.read(selectedRegionProvider) != region || _ref.read(appSettingsProvider).goldFeed != feed) return;
       if (kDebugMode) {
         debugPrint('Altın: tüm kaynaklar başarısız — $e');
         debugPrint(st.toString());
@@ -124,6 +162,18 @@ class GoldPriceNotifier extends StateNotifier<GoldPriceState> {
         errorMessage: 'Fiyat alınamadı',
       );
     }
+  }
+
+  void useMarketSnapshot(TurkishMarketSnapshot? market) {
+    if (market == null || _ref.read(selectedRegionProvider) != PriceRegion.turkey || _ref.read(appSettingsProvider).goldFeed != GoldFeed.gramhane) return;
+    final value = market.quotes['gold_gram']?.price;
+    if (value == null) return;
+    if (state.price?.source == 'Gramhane' && state.price!.lastUpdated.isAfter(market.updatedAt)) return;
+    _requestId++;
+    final previous = state.price?.region == PriceRegion.turkey ? state.price : null;
+    state = GoldPriceState(isLoading: false, previousPrice: previous,
+      price: GoldPrice(region: PriceRegion.turkey, pricePerGram: value,
+        pricePerOunce: value * _troyOunceToGram, lastUpdated: market.updatedAt, source: 'Gramhane'));
   }
 
   /// Test ve geliştirme sırasında gram altın fiyatını manuel ayarlamak için.
@@ -150,79 +200,20 @@ class GoldPriceNotifier extends StateNotifier<GoldPriceState> {
   }
 
   Future<GoldPrice> _fetchFromApi(PriceRegion region) async {
-    // 1) Türkiye: Önce Bigpara gold-api (HTML parse backend), sonra CanliDoviz, Kapalıçarşı, MetalPriceAPI+Frankfurter
-    if (region == PriceRegion.turkey) {
-      final bigpara = _ref.read(bigparaGoldApiClientProvider);
-      final gramTryBigpara = await bigpara.fetchGramAltinTry();
-      if (kDebugMode && (gramTryBigpara == null || gramTryBigpara <= 0)) {
-        debugPrint('Altın: Bigpara gold-api veri yok veya URL boş');
+    if (region == PriceRegion.turkey && _ref.read(appSettingsProvider).goldFeed == GoldFeed.gramhane) {
+      final market = await _ref.read(turkishMarketProvider.notifier).refresh();
+      final price = market?.quotes['gold_gram']?.price;
+      if (market != null && price != null) {
+        return GoldPrice(region: region, pricePerGram: price, pricePerOunce: price * _troyOunceToGram,
+          lastUpdated: market.updatedAt, source: 'Gramhane');
       }
-      if (gramTryBigpara != null && gramTryBigpara > 0) {
-        return GoldPrice(
-          region: PriceRegion.turkey,
-          pricePerGram: gramTryBigpara,
-          pricePerOunce: gramTryBigpara * _troyOunceToGram,
-          lastUpdated: DateTime.now(),
-        );
-      }
-      final canlidoviz = _ref.read(canlidovizClientProvider);
-      final gramTry = await canlidoviz.fetchGramAltinTry();
-      if (kDebugMode && (gramTry == null || gramTry <= 0)) {
-        debugPrint('Altın: CanliDoviz veri yok veya hata');
-      }
-      if (gramTry != null && gramTry > 0) {
-        return GoldPrice(
-          region: PriceRegion.turkey,
-          pricePerGram: gramTry,
-          pricePerOunce: gramTry * _troyOunceToGram,
-          lastUpdated: DateTime.now(),
-        );
-      }
-      final kapalicarsi = _ref.read(kapalicarsiClientProvider);
-      final gramTryK = await kapalicarsi.fetchGramAltinTry();
-      if (kDebugMode && (gramTryK == null || gramTryK <= 0)) {
-        debugPrint('Altın: Kapalıçarşı veri yok veya hata');
-      }
-      if (gramTryK != null && gramTryK > 0) {
-        return GoldPrice(
-          region: PriceRegion.turkey,
-          pricePerGram: gramTryK,
-          pricePerOunce: gramTryK * _troyOunceToGram,
-          lastUpdated: DateTime.now(),
-        );
-      }
-      // 2) Türkiye yedek: MetalPriceAPI (USD bazlı XAU) + Frankfurter USD/TRY → gram TL
-      final goldTry = await _fetchGoldTryViaUsd();
-      if (kDebugMode && goldTry == null) {
-        debugPrint('Altın: MetalPriceAPI+Frankfurter yedek yolu veri döndürmedi');
-      }
-      if (goldTry != null) {
-        return GoldPrice(
-          region: PriceRegion.turkey,
-          pricePerGram: goldTry,
-          pricePerOunce: goldTry * _troyOunceToGram,
-          lastUpdated: DateTime.now(),
-        );
-      }
+      throw Exception('Fiyat alınamadı');
     }
-
-    // 3) MetalPriceAPI (key varsa) — doğrudan TRY veya USD
-    final apiKey = metalPriceApiKey;
-    if (apiKey.isNotEmpty) {
-      final baseCurrency = switch (region) {
-        PriceRegion.turkey => 'TRY',
-        PriceRegion.usa => 'USD',
-      };
-      final price = await _fetchMetalPriceApi(apiKey, baseCurrency, region);
+    final key = metalPriceApiKey;
+    if (key.isNotEmpty) {
+      final price = await _fetchMetalPriceApi(key, region == PriceRegion.turkey ? 'TRY' : 'USD', region);
       if (price != null) return price;
     }
-
-    // 4) Son deneme: USD bazlı XAU + USD/TRY (Türkiye için zaten denendi; USA için sadece USD)
-    if (region == PriceRegion.usa) {
-      final priceUsd = await _fetchGoldUsdViaMetalPriceApi();
-      if (priceUsd != null) return priceUsd;
-    }
-
     throw Exception('Fiyat alınamadı');
   }
 
@@ -279,16 +270,7 @@ class GoldPriceNotifier extends StateNotifier<GoldPriceState> {
       if (body['success'] != true) return null;
       final rates = body['rates'] as Map<String, dynamic>?;
       if (rates == null) return null;
-      final xauKey = rates.keys.cast<String>().where((k) => k.toUpperCase().contains('XAU')).firstOrNull;
-      if (xauKey == null) return null;
-      final raw = rates[xauKey];
-      double? rate;
-      if (raw is num) rate = raw.toDouble();
-      else if (raw is String) rate = double.tryParse(raw.replaceAll(',', '.'));
-      if (rate == null || rate <= 0) return null;
-      // API: 1 USD = rate XAU (ons) → 1 ons = 1/rate USD. Oran küçükse (< 1) bu formatta.
-      if (rate < 1) return 1 / rate;
-      return rate; // Zaten ons başına USD olarak dönmüş olabilir
+      return metalPricePerOunce(rates, 'XAU', 'USD');
     } catch (e) {
       if (kDebugMode) debugPrint('Altın: MetalPriceAPI hata — $e');
       return null;
@@ -310,24 +292,17 @@ class GoldPriceNotifier extends StateNotifier<GoldPriceState> {
       if (body['success'] != true) return null;
       final rates = body['rates'] as Map<String, dynamic>?;
       if (rates == null) return null;
-      final xauKey = rates.keys.cast<String>().where((k) => k.toUpperCase().contains('XAU')).firstOrNull;
-      if (xauKey == null) return null;
-      final raw = rates[xauKey];
-      double? rate;
-      if (raw is num) rate = raw.toDouble();
-      else if (raw is String) rate = double.tryParse(raw.replaceAll(',', '.'));
-      if (rate == null || rate <= 0) return null;
+      final pricePerOunce = metalPricePerOunce(rates, 'XAU', baseCurrency);
+      if (pricePerOunce == null) return null;
       final ts = body['timestamp'] as int?;
       final lastUpdated = ts != null ? DateTime.fromMillisecondsSinceEpoch(ts * 1000) : DateTime.now();
-      // Oran küçükse (1 TRY = rate XAU gibi) → ons fiyatı = 1/rate
-      double pricePerOunce = rate;
-      if (rate < 0.01) pricePerOunce = 1 / rate;
       final pricePerGram = pricePerOunce / _troyOunceToGram;
       return GoldPrice(
         region: region,
         pricePerGram: pricePerGram,
         pricePerOunce: pricePerOunce,
         lastUpdated: lastUpdated,
+        source: 'MetalPriceAPI',
       );
     } catch (_) {
       return null;
@@ -351,6 +326,9 @@ class GoldPriceNotifier extends StateNotifier<GoldPriceState> {
 
 final goldPriceProvider =
     StateNotifierProvider<GoldPriceNotifier, GoldPriceState>((ref) {
-  return GoldPriceNotifier(ref);
+  final notifier = GoldPriceNotifier(ref);
+  ref.listen<TurkishMarketSnapshot?>(turkishMarketProvider, (_, next) => notifier.useMarketSnapshot(next));
+  ref.listen<GoldFeed>(appSettingsProvider.select((settings) => settings.goldFeed), (_, next) => notifier.refresh());
+  return notifier;
 });
 

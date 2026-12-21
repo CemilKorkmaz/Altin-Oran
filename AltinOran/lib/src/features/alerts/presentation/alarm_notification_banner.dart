@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -146,7 +147,7 @@ class AlarmNotificationBanner {
                                     shape: BoxShape.circle,
                                   ),
                                   alignment: Alignment.center,
-                                  child: Text(
+                                  child: LocalizedText(
                                     emoji,
                                     style: const TextStyle(fontSize: 24),
                                   ),
@@ -159,7 +160,7 @@ class AlarmNotificationBanner {
                                       Row(
                                         children: [
                                           Expanded(
-                                            child: Text(
+                                            child: LocalizedText(
                                               '$assetName alarmı 🔔',
                                               style: const TextStyle(
                                                 color: Colors.white,
@@ -184,7 +185,7 @@ class AlarmNotificationBanner {
                                       ),
                                       const SizedBox(height: 6),
                                       if (currentPrice != null)
-                                        Text(
+                                        LocalizedText(
                                           'Anlık fiyat: ₺${formatMoney(currentPrice)}',
                                           style: TextStyle(
                                             color: Colors.white.withOpacity(0.98),
@@ -193,7 +194,7 @@ class AlarmNotificationBanner {
                                           ),
                                         ),
                                       const SizedBox(height: 2),
-                                      Text(
+                                      LocalizedText(
                                         goalTitle != null && goalTitle.isNotEmpty
                                             ? 'Hedefin "$goalTitle" için ₺${formatMoney(targetPrice)} $dirText.'
                                             : 'Hedef: ₺${formatMoney(targetPrice)} $dirText.',
@@ -221,7 +222,7 @@ class AlarmNotificationBanner {
                                         dismiss();
                                       },
                                       icon: const Icon(Icons.notifications_off_rounded, size: 18),
-                                      label: const Text('Alarmı kaldır'),
+                                      label: const LocalizedText('Alarmı kaldır'),
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor: Colors.white,
                                         side: BorderSide(color: Colors.white.withOpacity(0.8)),

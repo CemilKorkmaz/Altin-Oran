@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
@@ -83,7 +84,7 @@ class _BiometricGateState extends ConsumerState<BiometricGate> {
                   size: 64,
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                const LocalizedText(
                   'Portföy kilitli',
                   style: TextStyle(
                     fontSize: 20,
@@ -91,7 +92,7 @@ class _BiometricGateState extends ConsumerState<BiometricGate> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                LocalizedText(
                   _error ??
                       'Birikimler ekranına erişmek için parmak izi, Face ID veya cihaz şifrenle giriş yap.',
                   textAlign: TextAlign.center,
@@ -104,7 +105,7 @@ class _BiometricGateState extends ConsumerState<BiometricGate> {
                   ElevatedButton.icon(
                     onPressed: _tryAuth,
                     icon: const Icon(Icons.fingerprint_rounded),
-                    label: const Text('Tekrar dene'),
+                    label: const LocalizedText('Tekrar dene'),
                   ),
               ],
             ),

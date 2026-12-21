@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -9,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/widgets/section_header.dart';
 import '../application/settings_providers.dart';
 import '../../transactions/application/transactions_providers.dart';
+import '../../alerts/application/notification_service.dart';
 import '../../transactions/domain/investment_transaction.dart';
 import '../../transactions/domain/transaction_serialization.dart';
 
@@ -24,7 +26,8 @@ class SettingsPage extends ConsumerWidget {
       bottom: false,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Ayarlar'),
+          leading: Navigator.of(context).canPop() ? const BackButton() : null,
+          title: const LocalizedText('Ayarlar'),
         ),
         body: ListView(
           padding: const EdgeInsets.all(16),
@@ -38,12 +41,30 @@ class SettingsPage extends ConsumerWidget {
               child: Column(
                 children: [
                   ListTile(
+                    leading: const Icon(Icons.language_rounded),
+                    title: const LocalizedText('Dil'),
+                    trailing: DropdownButton<String>(
+                      value: settings.languageTag,
+                      items: [for (final language in appLanguages) DropdownMenuItem(value: language.tag, child: Text(language.name))],
+                      onChanged: (tag) { if (tag != null) notifier.setLanguage(tag); },
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.notifications_active_outlined),
+                    title: const LocalizedText('Bildirim izni iste'),
+                    onTap: () async {
+                      final granted = await NotificationService.requestPermission();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: LocalizedText(granted ? 'Bildirim izni verildi' : 'Bildirim izni verilmedi; cihaz ayarlarından değiştirebilirsiniz.')));
+                    },
+                  ),
+                  ListTile(
                     leading: const Icon(Icons.color_lens_rounded),
-                    title: const Text('Tema'),
-                    subtitle: Text(
+                    title: const LocalizedText('Tema'),
+                    subtitle: LocalizedText(
                       settings.themeMode == AppThemeMode.darkGold
-                          ? 'Koyu (siyah & altın)'
-                          : 'Açık (krem & altın)',
+                          ? 'Koyu görünüm'
+                          : 'Açık',
                     ),
                     trailing: DropdownButton<AppThemeMode>(
                       value: settings.themeMode,
@@ -51,11 +72,11 @@ class SettingsPage extends ConsumerWidget {
                       items: const [
                         DropdownMenuItem(
                           value: AppThemeMode.light,
-                          child: Text('Açık (krem & altın)'),
+                          child: LocalizedText('Açık'),
                         ),
                         DropdownMenuItem(
                           value: AppThemeMode.darkGold,
-                          child: Text('Koyu (siyah & sarı)'),
+                          child: LocalizedText('Koyu'),
                         ),
                       ],
                       onChanged: (v) {
@@ -66,23 +87,23 @@ class SettingsPage extends ConsumerWidget {
                   const Divider(height: 0),
                   ListTile(
                     leading: const Icon(Icons.attach_money_rounded),
-                    title: const Text('Görüntü para birimi'),
-                    subtitle: const Text('TL / USD / EUR'),
+                    title: const LocalizedText('Görüntü para birimi'),
+                    subtitle: const LocalizedText('TL / USD / EUR'),
                     trailing: DropdownButton<DisplayCurrency>(
                       value: settings.displayCurrency,
                       underline: const SizedBox.shrink(),
                       items: const [
                         DropdownMenuItem(
                           value: DisplayCurrency.tl,
-                          child: Text('TL'),
+                          child: LocalizedText('TL'),
                         ),
                         DropdownMenuItem(
                           value: DisplayCurrency.usd,
-                          child: Text('USD'),
+                          child: LocalizedText('USD'),
                         ),
                         DropdownMenuItem(
                           value: DisplayCurrency.eur,
-                          child: Text('EUR'),
+                          child: LocalizedText('EUR'),
                         ),
                       ],
                       onChanged: (v) {
@@ -93,26 +114,26 @@ class SettingsPage extends ConsumerWidget {
                   const Divider(height: 0),
                   ListTile(
                     leading: const Icon(Icons.scale_rounded),
-                    title: const Text('Varsayılan gram altın ayarı'),
+                    title: const LocalizedText('Varsayılan gram altın ayarı'),
                     trailing: DropdownButton<GoldPurity>(
                       value: settings.defaultGramPurity,
                       underline: const SizedBox.shrink(),
                       items: const [
                         DropdownMenuItem(
                           value: GoldPurity.carat24,
-                          child: Text('24 Ayar'),
+                          child: LocalizedText('24 Ayar'),
                         ),
                         DropdownMenuItem(
                           value: GoldPurity.carat22,
-                          child: Text('22 Ayar'),
+                          child: LocalizedText('22 Ayar'),
                         ),
                         DropdownMenuItem(
                           value: GoldPurity.carat18,
-                          child: Text('18 Ayar'),
+                          child: LocalizedText('18 Ayar'),
                         ),
                         DropdownMenuItem(
                           value: GoldPurity.carat14,
-                          child: Text('14 Ayar'),
+                          child: LocalizedText('14 Ayar'),
                         ),
                       ],
                       onChanged: (v) {
@@ -123,9 +144,9 @@ class SettingsPage extends ConsumerWidget {
                   const Divider(height: 0),
                   SwitchListTile(
                     secondary: const Icon(Icons.notifications_active_rounded),
-                    title: const Text('Fiyat alarmı bildirimi'),
+                    title: const LocalizedText('Fiyat alarmı bildirimi'),
                     subtitle:
-                        const Text('Üstten kayan bildirim banner\'ını aç/kapat'),
+                        const LocalizedText('Üstten kayan bildirim banner\'ını aç/kapat'),
                     value: settings.alarmBannerEnabled,
                     onChanged: (v) => notifier.setAlarmBannerEnabled(v),
                   ),
@@ -143,8 +164,8 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   SwitchListTile(
                     secondary: const Icon(Icons.lock_rounded),
-                    title: const Text('Biyometrik kilit'),
-                    subtitle: const Text(
+                    title: const LocalizedText('Biyometrik kilit'),
+                    subtitle: const LocalizedText(
                         'Uygulama açılırken parmak izi / Face ID ile kilitle'),
                     value: settings.biometricEnabled,
                     onChanged: (v) => notifier.setBiometricEnabled(v),
@@ -163,14 +184,14 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   const ListTile(
                     leading: Icon(Icons.cloud_rounded),
-                    title: Text('Cloud yedekleme'),
-                    subtitle: Text('Daha sonra eklenecek'),
+                    title: LocalizedText('Cloud yedekleme'),
+                    subtitle: LocalizedText('Daha sonra eklenecek'),
                   ),
                   const Divider(height: 0),
                   ListTile(
                     leading: const Icon(Icons.import_export_rounded),
-                    title: const Text('Dışa aktar / içe aktar'),
-                    subtitle: const Text('İşlemleri JSON veya CSV olarak paylaş / yükle'),
+                    title: const LocalizedText('Dışa aktar / içe aktar'),
+                    subtitle: const LocalizedText('İşlemleri JSON veya CSV olarak paylaş / yükle'),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _showExportImportSheet(context, ref),
                   ),
@@ -195,8 +216,8 @@ Future<void> _showExportImportSheet(BuildContext context, WidgetRef ref) async {
         children: [
           ListTile(
             leading: const Icon(Icons.upload_file_rounded),
-            title: const Text('Dışa aktar (JSON)'),
-            subtitle: Text('${transactions.length} işlem'),
+            title: const LocalizedText('Dışa aktar (JSON)'),
+            subtitle: LocalizedText('${transactions.length} işlem'),
             onTap: () async {
               Navigator.pop(ctx);
               await _exportJson(context, ref);
@@ -204,8 +225,8 @@ Future<void> _showExportImportSheet(BuildContext context, WidgetRef ref) async {
           ),
           ListTile(
             leading: const Icon(Icons.table_chart_rounded),
-            title: const Text('Dışa aktar (CSV)'),
-            subtitle: Text('${transactions.length} işlem'),
+            title: const LocalizedText('Dışa aktar (CSV)'),
+            subtitle: LocalizedText('${transactions.length} işlem'),
             onTap: () async {
               Navigator.pop(ctx);
               await _exportCsv(context, ref);
@@ -214,8 +235,8 @@ Future<void> _showExportImportSheet(BuildContext context, WidgetRef ref) async {
           const Divider(height: 0),
           ListTile(
             leading: const Icon(Icons.download_rounded),
-            title: const Text('İçe aktar'),
-            subtitle: const Text('JSON veya CSV dosyası seç'),
+            title: const LocalizedText('İçe aktar'),
+            subtitle: const LocalizedText('JSON veya CSV dosyası seç'),
             onTap: () async {
               Navigator.pop(ctx);
               await _importFile(context, ref);
@@ -232,7 +253,7 @@ Future<void> _exportJson(BuildContext context, WidgetRef ref) async {
   if (transactions.isEmpty) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Dışa aktarılacak işlem yok.')),
+        const SnackBar(content: LocalizedText('Dışa aktarılacak işlem yok.')),
       );
     }
     return;
@@ -248,7 +269,7 @@ Future<void> _exportJson(BuildContext context, WidgetRef ref) async {
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Dışa aktarma hatası: $e')),
+        SnackBar(content: LocalizedText('Dışa aktarma hatası: $e')),
       );
     }
   }
@@ -259,7 +280,7 @@ Future<void> _exportCsv(BuildContext context, WidgetRef ref) async {
   if (transactions.isEmpty) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Dışa aktarılacak işlem yok.')),
+        const SnackBar(content: LocalizedText('Dışa aktarılacak işlem yok.')),
       );
     }
     return;
@@ -275,7 +296,7 @@ Future<void> _exportCsv(BuildContext context, WidgetRef ref) async {
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Dışa aktarma hatası: $e')),
+        SnackBar(content: LocalizedText('Dışa aktarma hatası: $e')),
       );
     }
   }
@@ -302,7 +323,7 @@ Future<void> _importFile(BuildContext context, WidgetRef ref) async {
     if (imported.isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Dosyada geçerli işlem bulunamadı.')),
+          const SnackBar(content: LocalizedText('Dosyada geçerli işlem bulunamadı.')),
         );
       }
       return;
@@ -311,18 +332,18 @@ Future<void> _importFile(BuildContext context, WidgetRef ref) async {
     final replace = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('İçe aktar'),
-        content: Text(
+        title: const LocalizedText('İçe aktar'),
+        content: LocalizedText(
           '${imported.length} işlem bulundu. Mevcut tüm işlemler silinip bunlarla değiştirilsin mi?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('İptal'),
+            child: const LocalizedText('İptal'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Evet, üzerine yaz'),
+            child: const LocalizedText('Evet, üzerine yaz'),
           ),
         ],
       ),
@@ -331,14 +352,14 @@ Future<void> _importFile(BuildContext context, WidgetRef ref) async {
       ref.read(transactionsProvider.notifier).replaceAll(imported);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${imported.length} işlem içe aktarıldı.')),
+          SnackBar(content: LocalizedText('${imported.length} işlem içe aktarıldı.')),
         );
       }
     }
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('İçe aktarma hatası: $e')),
+        SnackBar(content: LocalizedText('İçe aktarma hatası: $e')),
       );
     }
   }

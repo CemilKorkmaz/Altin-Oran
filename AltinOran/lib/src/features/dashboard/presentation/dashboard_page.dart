@@ -1,4 +1,6 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/section_header.dart';
@@ -35,30 +37,9 @@ class DashboardPage extends ConsumerWidget {
     final allRates = ref.watch(ratesListProvider);
     final alarmsNotifier = ref.watch(priceAlarmsProvider.notifier);
 
-    // Günlük değişim (portföyü yaklaşık olarak altın fiyat hareketine göre ölçekler).
-    String todayText = 'Bugün: —';
-    if (goldState.price != null &&
-        goldState.previousPrice != null &&
-        summary.totalCost > 0) {
-      final current = goldState.price!.pricePerGram;
-      final previous = goldState.previousPrice!.pricePerGram;
-      if (previous > 0) {
-        final pctChange = ((current - previous) / previous) * 100;
-        final dayPnl = summary.totalCost * pctChange / 100;
-        final sign = dayPnl >= 0 ? '' : '-';
-        final absPnl = dayPnl.abs();
-        final pctText = pctChange >= 0
-            ? pctChange.toStringAsFixed(2)
-            : (-pctChange).toStringAsFixed(2);
-        final formattedPnl = formatDisplayCurrency(
-          absPnl, displayCurrency, usdRateState.rate, eurRateState.rate,
-        );
-        todayText = 'Bugün: $sign$formattedPnl ($sign$pctText%)';
-      }
-    }
-
     // Ana sayfa açıldığında Bigpara verisini bir kez tetikle (Kurlar ile aynı throttle).
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
       final lastAt = ref.read(lastRatesRefreshAtProvider);
       final now = DateTime.now();
       if (lastAt == null || now.difference(lastAt).inSeconds > 60) {
@@ -70,6 +51,7 @@ class DashboardPage extends ConsumerWidget {
     // Fiyat alarmlarını burada da dinle ki kullanıcı hangi sayfada olursa olsun
     // üstten gelen bildirim banner'ını görebilsin.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
       final settings = ref.read(appSettingsProvider);
       if (!settings.alarmBannerEnabled) return;
       alarmsNotifier.checkAndTrigger(allRates, (alarm, rate) {
@@ -91,150 +73,111 @@ class DashboardPage extends ConsumerWidget {
       bottom: false,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Birikim & Portföy'),
+          title: const LocalizedText('Genel bakış'),
+          actions: [Padding(padding: const EdgeInsetsDirectional.only(end: 20), child: Center(child: ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.asset('assets/icons/app_icon.png', width: 38, height: 38))))],
         ),
         body: RefreshIndicator(
           onRefresh: () async {
             ref.read(lastRatesRefreshAtProvider.notifier).state = DateTime.now();
-            await ref.read(bigparaByKeyProvider.notifier).refresh();
-            ref.read(usdTryRateProvider.notifier).refresh();
-            ref.read(eurTryRateProvider.notifier).refresh();
+            await Future.wait([
+              ref.read(bigparaByKeyProvider.notifier).refresh(),
+              ref.read(goldPriceProvider.notifier).refresh(),
+              ref.read(usdTryRateProvider.notifier).refresh(),
+              ref.read(eurTryRateProvider.notifier).refresh(),
+            ]);
           },
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: ListView(
+              padding: const EdgeInsets.only(bottom: 90),
+              physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                _DashboardAdBanner(),
-                const SizedBox(height: 8),
-                const SectionHeader(
-                  icon: Icons.pie_chart_rounded,
-                  title: 'Genel Özet',
-                  subtitle: 'Portföy kâr/zarar özeti',
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 18),
+                  child: LocalizedText('Birikiminiz, bir bakışta.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.outline)),
                 ),
-                const SizedBox(height: 4),
-              Center(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PnlDetailsPage(),
-                      ),
-                    );
+                _PortfolioHero(
+                  amount: formatDisplayCurrency(
+                    summary.totalCurrentValue > 0 ? summary.totalCurrentValue : summary.totalCost,
+                    displayCurrency, usdRateState.rate, eurRateState.rate,
+                  ),
+                  amountLabel: summary.totalCurrentValue > 0 ? 'Tahmini değer (eksik fiyatlar olabilir)' : 'Toplam maliyet',
+                  profitLoss: summary.totalProfitLoss,
+                  profitText: summary.totalCurrentValue == 0 && summary.totalCost > 0 ? '—' : formatDisplayCurrency(
+                    summary.totalProfitLoss.abs(), displayCurrency, usdRateState.rate, eurRateState.rate,
+                  ),
+                  todayText: 'Bugün: —',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PnlDetailsPage())),
+                ),
+                const SizedBox(height: 24),
+                const SectionHeader(icon: Icons.show_chart_rounded, title: 'Piyasa', subtitle: 'Takip ettiğiniz varlıklar'),
+                GoldPriceCard(
+                  state: goldState,
+                  region: selectedRegion,
+                  onRegionChanged: (region) {
+                    ref.read(selectedRegionProvider.notifier).state = region;
+                    ref.read(goldPriceProvider.notifier).refresh();
                   },
-                  child: ProfitLossRing(
-                    profitLoss: summary.totalProfitLoss,
-                    totalCost: summary.totalCost,
-                    formattedAmount: summary.totalProfitLoss >= 0
-                        ? formatDisplayCurrency(
-                            summary.totalProfitLoss,
-                            displayCurrency,
-                            usdRateState.rate,
-                            eurRateState.rate,
-                          )
-                        : '-${formatDisplayCurrency(
-                            -summary.totalProfitLoss,
-                            displayCurrency,
-                            usdRateState.rate,
-                            eurRateState.rate,
-                          )}',
-                  ),
+                  onRefresh: () async {
+                    ref.read(lastRatesRefreshAtProvider.notifier).state = DateTime.now();
+                    await Future.wait([
+                      ref.read(bigparaByKeyProvider.notifier).refresh(),
+                      ref.read(goldPriceProvider.notifier).refresh(),
+                    ]);
+                  },
                 ),
-              ),
-              const SizedBox(height: 16),
-              GoldPriceCard(
-                state: goldState,
-                region: selectedRegion,
-                onRegionChanged: (region) =>
-                    ref.read(selectedRegionProvider.notifier).state = region,
-                onRefresh: () async {
-                  ref.read(lastRatesRefreshAtProvider.notifier).state = DateTime.now();
-                  await ref.read(bigparaByKeyProvider.notifier).refresh();
-                },
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Toplam Birikim Değeri',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      // TL toplam değer
-                      Text(
-                        formatDisplayCurrency(
-                          summary.totalCurrentValue > 0 ? summary.totalCurrentValue : summary.totalCost,
-                          displayCurrency,
-                          usdRateState.rate,
-                          eurRateState.rate,
-                        ),
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      // İkincil para birimi (TL seçiliyse ≈ USD, aksi halde ≈ ₺)
-                      if (displayCurrency == DisplayCurrency.tl &&
-                          usdRateState.rate != null &&
-                          usdRateState.rate! > 0) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          '≈ \$${formatMoney((summary.totalCurrentValue > 0 ? summary.totalCurrentValue : summary.totalCost) / usdRateState.rate!)}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                          ),
-                        ),
-                      ]
-                      else if ((displayCurrency == DisplayCurrency.usd || displayCurrency == DisplayCurrency.eur) &&
-                          usdRateState.rate != null &&
-                          usdRateState.rate! > 0) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          '≈ ₺${formatMoney(summary.totalCurrentValue > 0 ? summary.totalCurrentValue : summary.totalCost)}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 4),
-                      Text(
-                        todayText,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Portföy Dağılımı',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              const SectionHeader(
-                icon: Icons.stacked_bar_chart_rounded,
-                title: 'Portföy Dağılımı',
-                subtitle: 'Maden, döviz ve coin dağılımı',
-              ),
-              const SizedBox(height: 4),
-              const PortfolioDistributionCard(),
+                const SizedBox(height: 24),
+                const SectionHeader(icon: Icons.pie_chart_outline_rounded, title: 'Portföy dağılımı', subtitle: 'Birikimlerinizin genel görünümü'),
+                const PortfolioDistributionCard(),
             ],
           ),
         ),
       ),
     ),
+    );
+  }
+}
+
+class _PortfolioHero extends StatelessWidget {
+  const _PortfolioHero({required this.amount, required this.amountLabel, required this.profitLoss, required this.profitText, required this.todayText, required this.onTap});
+  final String amount;
+  final String amountLabel;
+  final double profitLoss;
+  final String profitText;
+  final String todayText;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const ink = Color(0xFF1D222C);
+    const gold = Color(0xFFE4C68B);
+    return Material(
+      color: ink, borderRadius: BorderRadius.circular(26), clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: Stack(children: [
+        Positioned(right: -52, top: -70, child: Container(width: 180, height: 180,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .07), width: 28)))),
+        Padding(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(width: 36, height: 36, decoration: BoxDecoration(color: gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(12)),
+              child: const Icon(CupertinoIcons.chart_pie_fill, color: gold, size: 17)),
+            const SizedBox(width: 10),
+            const Expanded(child: LocalizedText('PORTFÖY ÖZETİ', style: TextStyle(color: Color(0xFFD6C6A8), fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w700))),
+            Icon(CupertinoIcons.arrow_up_right, color: Colors.white.withValues(alpha: .55), size: 17),
+          ]),
+          const SizedBox(height: 26),
+          LocalizedText(amountLabel, style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFFBEC1C8))),
+          const SizedBox(height: 7),
+          LocalizedText(amount, maxLines: 2, style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 32, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: -1.3)),
+          const SizedBox(height: 24),
+          Container(height: 1, color: Colors.white.withValues(alpha: .13)),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: LocalizedText('Tahmini kâr / zarar', style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFFBEC1C8)))),
+            Flexible(child: LocalizedText('${profitText == '—' ? '' : profitLoss < 0 ? '−' : profitLoss > 0 ? '+' : ''}$profitText', textAlign: TextAlign.end, style: theme.textTheme.titleSmall?.copyWith(color: gold, fontWeight: FontWeight.w700))),
+          ]),
+        ])),
+      ])),
     );
   }
 }
@@ -265,9 +208,9 @@ class ProfitLossRing extends StatelessWidget {
 
     final Color ringColor;
     if (isProfit) {
-      ringColor = Colors.green;
+      ringColor = const Color(0xFF42866B);
     } else if (isLoss) {
-      ringColor = Colors.red;
+      ringColor = const Color(0xFFB75F59);
     } else {
       ringColor = theme.colorScheme.primary; // nötr durumda mavi ton
     }
@@ -302,14 +245,14 @@ class ProfitLossRing extends StatelessWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              LocalizedText(
                 'Genel Kâr/Zarar',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurface.withOpacity(0.7),
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
+              LocalizedText(
                 amountText,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
@@ -331,22 +274,22 @@ class PortfolioDistributionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final transactions = ref.watch(transactionsProvider);
     final goldState = ref.watch(goldPriceProvider);
-    final currentGramPrice = goldState.price?.pricePerGram;
     final displayCurrency = ref.watch(appSettingsProvider).displayCurrency;
     final usdRate = ref.watch(usdTryRateProvider).rate;
+    final gold = goldState.price;
+    final currentGramPrice = gold == null ? null : gold.region == PriceRegion.turkey
+        ? gold.pricePerGram : usdRate == null ? null : gold.pricePerGram * usdRate;
     final eurRate = ref.watch(eurTryRateProvider).rate;
 
     if (transactions.isEmpty) {
       return Card(
-        child: SizedBox(
-          height: 180,
-          child: Center(
-            child: Text(
-              'Henüz yatırım eklenmedi.\n\nPortföyün dağılımını görmek için sağ alttan \"Yatırım Ekle\" butonunu kullan.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(children: [
+            Icon(CupertinoIcons.chart_pie, color: Theme.of(context).colorScheme.primary, size: 25),
+            const SizedBox(width: 14),
+            Expanded(child: LocalizedText('İlk işleminizi eklediğinizde dağılımınız burada görünecek.', style: Theme.of(context).textTheme.bodySmall)),
+          ]),
         ),
       );
     }
@@ -392,7 +335,7 @@ class PortfolioDistributionCard extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  LocalizedText(
                     'Varlık dağılımı',
                     style: Theme.of(context)
                         .textTheme
@@ -411,7 +354,7 @@ class PortfolioDistributionCard extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               if (goldEntries.isNotEmpty) ...[
-                Text(
+                LocalizedText(
                   'Maden bazlı varlık dağılımı',
                   style: Theme.of(context)
                       .textTheme
@@ -445,13 +388,13 @@ class PortfolioDistributionCard extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
+                                LocalizedText(
                                   _dashboardAssetLabel(asset),
                                   style: const TextStyle(fontSize: 13),
                                 ),
                               ],
                             ),
-                            Text(
+                            LocalizedText(
                               '${grams.toStringAsFixed(2)} gr (${percent.toStringAsFixed(1)}%)',
                               style: TextStyle(
                                 fontSize: 12,
@@ -484,7 +427,7 @@ class PortfolioDistributionCard extends ConsumerWidget {
               ],
               if (fxEntries.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(
+                LocalizedText(
                   'Döviz bazlı varlık dağılımı',
                   style: Theme.of(context)
                       .textTheme
@@ -518,13 +461,13 @@ class PortfolioDistributionCard extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
+                                LocalizedText(
                                   _dashboardAssetLabel(asset),
                                   style: const TextStyle(fontSize: 13),
                                 ),
                               ],
                             ),
-                            Text(
+                            LocalizedText(
                               '${formatDisplayCurrency(value, displayCurrency, usdRate, eurRate)} (${percent.toStringAsFixed(1)}%)',
                               style: TextStyle(
                                 fontSize: 12,
@@ -557,7 +500,7 @@ class PortfolioDistributionCard extends ConsumerWidget {
               ],
               if (riskEntries.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(
+                LocalizedText(
                   'Coin / hisse bazlı varlık dağılımı',
                   style: Theme.of(context)
                       .textTheme
@@ -591,13 +534,13 @@ class PortfolioDistributionCard extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
+                                LocalizedText(
                                   _dashboardAssetLabel(asset),
                                   style: const TextStyle(fontSize: 13),
                                 ),
                               ],
                             ),
-                            Text(
+                            LocalizedText(
                               '${formatDisplayCurrency(value, displayCurrency, usdRate, eurRate)} (${percent.toStringAsFixed(1)}%)',
                               style: TextStyle(
                                 fontSize: 12,
@@ -633,7 +576,7 @@ class PortfolioDistributionCard extends ConsumerWidget {
                   riskEntries.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(
+                  child: LocalizedText(
                     'Açık pozisyon bulunmuyor.',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
@@ -910,10 +853,10 @@ class PortfolioDistributionDetailPage extends ConsumerWidget {
       return SafeArea(
         child: Scaffold(
           appBar: AppBar(
-            title: const Text('Varlık dağılımı'),
+            title: const LocalizedText('Varlık dağılımı'),
           ),
           body: const Center(
-            child: Text('Henüz yatırım eklenmedi.'),
+            child: LocalizedText('Henüz yatırım eklenmedi.'),
           ),
         ),
       );
@@ -929,13 +872,13 @@ class PortfolioDistributionDetailPage extends ConsumerWidget {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Varlık dağılımı'),
+          title: const LocalizedText('Varlık dağılımı'),
         ),
         body: Padding(
           padding: const EdgeInsets.all(16),
           child: entries.isEmpty
               ? const Center(
-                  child: Text('Açık pozisyon bulunmuyor.'),
+                  child: LocalizedText('Açık pozisyon bulunmuyor.'),
                 )
               : ListView.builder(
                   itemCount: entries.length + 1,
@@ -943,7 +886,7 @@ class PortfolioDistributionDetailPage extends ConsumerWidget {
                     if (index == entries.length) {
                       return Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: Text(
+                        child: LocalizedText(
                           'Toplam portföy değeri: ${formatDisplayCurrency(total, displayCurrency, usdRate, eurRate)}',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
@@ -977,13 +920,13 @@ class PortfolioDistributionDetailPage extends ConsumerWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  Text(
+                                  LocalizedText(
                                     _dashboardAssetLabel(asset),
                                     style: const TextStyle(fontSize: 13),
                                   ),
                                 ],
                               ),
-                              Text(
+                              LocalizedText(
                                 '${formatDisplayCurrency(value, displayCurrency, usdRate, eurRate)} (${percent.toStringAsFixed(1)}%)',
                                 style: TextStyle(
                                   fontSize: 12,
@@ -1042,7 +985,7 @@ class _DashboardAdBanner extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
+              child: LocalizedText(
                 'Reklam alanı – burada işbirliği / sponsor içeriği gösterebilirsin.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w500,
@@ -1076,25 +1019,7 @@ class GoldPriceCard extends ConsumerStatefulWidget {
   ConsumerState<GoldPriceCard> createState() => _GoldPriceCardState();
 }
 
-class _GoldPriceCardState extends ConsumerState<GoldPriceCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _liveController;
-
-  @override
-  void initState() {
-    super.initState();
-    _liveController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _liveController.dispose();
-    super.dispose();
-  }
-
+class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
@@ -1108,31 +1033,9 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard>
     final allAssets = ref.watch(allSupportedAssetsProvider);
     final useTry = region == PriceRegion.turkey;
 
-    IconData trendIcon;
-    Color trendColor;
-    switch (state.trend) {
-      case PriceTrend.up:
-        trendIcon = Icons.arrow_upward_rounded;
-        trendColor = Colors.green;
-        break;
-      case PriceTrend.down:
-        trendIcon = Icons.arrow_downward_rounded;
-        trendColor = Colors.red;
-        break;
-      case PriceTrend.flat:
-        trendIcon = Icons.horizontal_rule_rounded;
-        trendColor = theme.colorScheme.primary;
-        break;
-    }
-
-    final regionLabel = switch (region) {
-      PriceRegion.turkey => 'Türkiye (Kapalıçarşı / Banka ort.)',
-      PriceRegion.usa => 'ABD (COMEX / Kitco / Bloomberg)',
-    };
-
     // Gram altın ayarı (ana sayfada hangi ayar gösterilsin)
     final gramPurity = ref.watch(selectedGramGoldPurityProvider);
-    final bigparaByKey = ref.watch(bigparaByKeyProvider);
+    final market = ref.watch(turkishMarketProvider);
 
     // Altın dışı varlık seçiliyse canlı fiyatı tetikle (bir kez veya seçim/bölge değişince)
     final nonGoldState = ref.watch(liveNonGoldPriceProvider);
@@ -1147,43 +1050,34 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard>
       }
     }
 
-    double? _num(dynamic v) {
-      if (v == null) return null;
-      if (v is num) return v.toDouble();
-      if (v is String) return double.tryParse(v.replaceAll(',', '.'));
-      return null;
-    }
-
     // Seçili varlığa göre fiyat metni (altın = önce Bigpara, sonra gold API; diğerleri = assetPriceService)
     String priceText;
     String subtitle;
-    bool showGoldError = false;
     if (selectedId == 'gold_gram') {
-      double? basePrice;
-      if (useTry && bigparaByKey != null) {
-        final gram = bigparaByKey['gram_altin'];
-        if (gram is Map<String, dynamic>) {
-          final alis = _num(gram['alis']);
-          final satis = _num(gram['satis']);
-          basePrice = satis ?? alis ?? (alis != null && satis != null ? (alis + satis) / 2 : null);
-        }
-      }
-      if (basePrice == null && state.price != null) basePrice = state.price!.pricePerGram;
-      if (basePrice != null && basePrice > 0) {
-        final ratio = switch (gramPurity) {
-          GoldPurity.carat24 => 1.0,
-          GoldPurity.carat22 => 22 / 24,
-          GoldPurity.carat18 => 18 / 24,
-          GoldPurity.carat14 => 14 / 24,
-        };
-        final price = basePrice * ratio;
-        priceText = '${price.toStringAsFixed(2)} ${useTry ? 'TL' : 'USD'} / gr';
-        subtitle = 'Son güncelleme: ${DateTime.now().toLocal().toString().substring(0, 16)}';
-        showGoldError = false;
+      final snapshotId = switch (gramPurity) {
+        GoldPurity.carat24 => 'gold_gram',
+        GoldPurity.carat22 => 'gold_bilezik22',
+        GoldPurity.carat18 => 'gold_gram_18',
+        GoldPurity.carat14 => 'gold_gram_14',
+      };
+      final marketQuote = useTry && ref.watch(appSettingsProvider).goldFeed == GoldFeed.gramhane ? market?.quotes[snapshotId] : null;
+      final marketPrice = marketQuote?.price;
+      final gold = state.price?.region == region ? state.price : null;
+      final ratio = switch (gramPurity) {
+        GoldPurity.carat24 => 1.0, GoldPurity.carat22 => 22 / 24,
+        GoldPurity.carat18 => 18 / 24, GoldPurity.carat14 => 14 / 24,
+      };
+      final price = marketPrice ?? (gold == null ? null : gold.pricePerGram * ratio);
+      if (price != null && price > 0) {
+        priceText = '${formatMoney(price)} ${useTry ? 'TL' : 'USD'} / gr';
+        final updated = marketPrice != null ? market!.updatedAt : gold!.lastUpdated;
+        final source = marketPrice != null ? 'Gramhane' : (gold!.source ?? 'Referans fiyat');
+        final delayed = DateTime.now().toUtc().difference(updated.toUtc()) > const Duration(minutes: 20);
+        final estimated = marketPrice == null && gramPurity != GoldPurity.carat24;
+        subtitle = '$source${delayed ? ' · gecikmeli' : ''}${estimated ? ' · tahmini' : ''} · ${updated.toLocal().toString().substring(0, 16)}';
       } else {
-        priceText = 'Henüz veri yok';
-        subtitle = 'Güncel fiyatı almak için yenile. Backend (gold-api) çalışıyor mu?';
-        showGoldError = state.errorMessage != null;
+        priceText = state.isLoading ? 'Yükleniyor...' : 'Henüz veri yok';
+        subtitle = state.isLoading ? 'Fiyat alınıyor' : 'Fiyat alınamadı. Yenileyerek tekrar deneyin.';
       }
     } else if (asset != null) {
       final res = selectedId == nonGoldState.assetId ? nonGoldState.result : null;
@@ -1210,226 +1104,72 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard>
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Üst satır: Canlı göstergesi (sol) ve Yenile butonu (sağ) aynı hizada
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                FadeTransition(
-                  opacity: Tween<double>(begin: 0.4, end: 1.0).animate(
-                    CurvedAnimation(
-                      parent: _liveController,
-                      curve: Curves.easeInOut,
-                    ),
-                  ),
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: 0.96, end: 1.04).animate(
-                      CurvedAnimation(
-                        parent: _liveController,
-                        curve: Curves.easeInOut,
-                      ),
-                    ),
-                    child: Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.circle, size: 8, color: Colors.green),
-                          SizedBox(width: 6),
-                          Text(
-                            'Canlı',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.green,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: (selectedId == 'gold_gram' && state.isLoading) ||
-                          (selectedId != 'gold_gram' && nonGoldState.isLoading)
-                      ? null
-                      : () {
-                          if (selectedId == 'gold_gram') {
-                            onRefresh();
-                          } else {
-                            ref
-                                .read(liveNonGoldPriceProvider.notifier)
-                                .fetch(selectedId, useTry);
-                          }
-                        },
-                  icon: const Icon(Icons.refresh_rounded),
-                  tooltip: 'Fiyatı yenile',
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(40, 40),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
-              ],
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(width: 42, height: 42, decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withValues(alpha: .10), borderRadius: BorderRadius.circular(14)),
+              child: Icon(CupertinoIcons.chart_bar_alt_fill, color: theme.colorScheme.primary, size: 20)),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              LocalizedText(selectedLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 3),
+              LocalizedText('Referans fiyat', style: theme.textTheme.bodySmall),
+            ])),
+            IconButton(
+              onPressed: (selectedId == 'gold_gram' && state.isLoading) || (selectedId != 'gold_gram' && nonGoldState.isLoading)
+                  ? null : () { if (selectedId == 'gold_gram') { onRefresh(); } else { ref.read(liveNonGoldPriceProvider.notifier).fetch(selectedId, useTry); } },
+              icon: const Icon(CupertinoIcons.refresh, size: 20), tooltip: 'Fiyatı yenile',
             ),
-            const SizedBox(height: 10),
-            Text(
-              '$selectedLabel Fiyatı',
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(height: 8),
-            // Varlık seçimi: canlı listesindekiler + Varlık ekle (katalogdan seçim)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  ...liveIds.map((id) {
-                    SupportedAsset? a;
-                    try {
-                      a = allAssets.firstWhere((x) => x.id == id);
-                    } catch (_) {}
-                    if (a == null) return const SizedBox.shrink();
-                    return _assetChip(context, ref, a.id, a.name, selectedId);
-                  }),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: ActionChip(
-                      avatar: const Icon(Icons.add_rounded, size: 18, color: Colors.green),
-                      label: const Text('Varlık ekle'),
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const SelectAssetForLivePage(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          ]),
+          const SizedBox(height: 22),
+          LocalizedText(priceText, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.8)),
+          const SizedBox(height: 6),
+          if (selectedId == 'gold_gram' && useTry)
+            InkWell(
+              onTap: () => showModalBottomSheet<void>(context: context, builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                ListTile(title: LocalizedText('Fiyat kaynağını seçin'), subtitle: LocalizedText('Kaynak erişilemiyorsa fiyat gösterilmez.')),
+                for (final feed in GoldFeed.values)
+                  RadioListTile<GoldFeed>(value: feed, groupValue: ref.read(appSettingsProvider).goldFeed,
+                    title: Text(feed == GoldFeed.gramhane ? 'Gramhane' : 'MetalPriceAPI'),
+                    subtitle: LocalizedText(feed == GoldFeed.gramhane ? 'Türkiye piyasası' : 'Uluslararası referans fiyatı; API erişimine bağlı'),
+                    onChanged: (value) { if (value != null) ref.read(appSettingsProvider.notifier).setGoldFeed(value); Navigator.pop(context); }),
+              ]))),
+              child: Row(children: [Expanded(child: LocalizedText(subtitle, style: theme.textTheme.bodySmall)), const Icon(Icons.expand_more, size: 18)]),
+            )
+          else LocalizedText(subtitle, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 20),
+          Divider(height: 1, color: theme.dividerColor),
+          const SizedBox(height: 14),
+          SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+            ...liveIds.map((id) {
+              SupportedAsset? a;
+              try { a = allAssets.firstWhere((x) => x.id == id); } catch (_) {}
+              if (a == null) return const SizedBox.shrink();
+              return _assetChip(context, ref, a.id, a.name, selectedId);
+            }),
+            ActionChip(avatar: Icon(CupertinoIcons.add, size: 16, color: theme.colorScheme.primary), label: const LocalizedText('Ekle'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SelectAssetForLivePage()))),
+          ])),
+          if (selectedId == 'gold_gram') ...[
             const SizedBox(height: 12),
-            // Gram altın seçiliyse ayar seçici (24, 22, 18, 14) — varlık seçeneğinin altında
-            if (selectedId == 'gold_gram') ...[
-              Text(
-                'Gram altın ayarı',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.8),
-                ),
-              ),
-              const SizedBox(height: 6),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _gramPurityChip(context, ref, GoldPurity.carat24, '24 Ayar', gramPurity),
-                    const SizedBox(width: 8),
-                    _gramPurityChip(context, ref, GoldPurity.carat22, '22 Ayar', gramPurity),
-                    const SizedBox(width: 8),
-                    _gramPurityChip(context, ref, GoldPurity.carat18, '18 Ayar', gramPurity),
-                    const SizedBox(width: 8),
-                    _gramPurityChip(context, ref, GoldPurity.carat14, '14 Ayar', gramPurity),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            DropdownButtonFormField<PriceRegion>(
-              value: region,
-              decoration: const InputDecoration(
-                labelText: 'Bölge / Kaynak',
-              ),
-              items: const [
-                DropdownMenuItem(
-                  value: PriceRegion.turkey,
-                  child: Text('Türkiye'),
-                ),
-                DropdownMenuItem(
-                  value: PriceRegion.usa,
-                  child: Text('ABD'),
-                ),
-              ],
-              onChanged: (selectedId == 'gold_gram' && state.isLoading) ||
-                      (selectedId != 'gold_gram' && nonGoldState.isLoading)
-                  ? null
-                  : (value) {
-                      if (value != null) onRegionChanged(value);
-                    },
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: trendColor.withOpacity(0.1),
-                  ),
-                  child: Icon(
-                    trendIcon,
-                    color: trendColor,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        priceText,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        regionLabel,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withOpacity(0.7),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withOpacity(0.6),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (selectedId == 'gold_gram' && showGoldError && state.errorMessage != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                state.errorMessage!,
-                style: const TextStyle(color: Colors.red, fontSize: 12),
-              ),
-            ],
-            if (selectedId != 'gold_gram' &&
-                nonGoldState.assetId == selectedId &&
-                nonGoldState.result?.error != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                nonGoldState.result!.error!,
-                style: const TextStyle(color: Colors.red, fontSize: 12),
-              ),
-            ],
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+              _gramPurityChip(context, ref, GoldPurity.carat24, '24 ayar', gramPurity),
+              const SizedBox(width: 6), _gramPurityChip(context, ref, GoldPurity.carat22, '22 ayar', gramPurity),
+              const SizedBox(width: 6), _gramPurityChip(context, ref, GoldPurity.carat18, '18 ayar', gramPurity),
+              const SizedBox(width: 6), _gramPurityChip(context, ref, GoldPurity.carat14, '14 ayar', gramPurity),
+            ])),
           ],
-        ),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: LocalizedText('Para birimi', style: theme.textTheme.bodySmall)),
+            CupertinoSlidingSegmentedControl<PriceRegion>(
+              groupValue: region,
+              children: const {PriceRegion.turkey: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: LocalizedText('TL')), PriceRegion.usa: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: LocalizedText('USD'))},
+              onValueChanged: (value) { if (value != null) onRegionChanged(value); },
+            ),
+          ]),
+        ]),
       ),
     );
   }
@@ -1437,7 +1177,7 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard>
   Widget _gramPurityChip(BuildContext context, WidgetRef ref, GoldPurity purity, String label, GoldPurity selected) {
     final isSelected = selected == purity;
     return ChoiceChip(
-      label: Text(label),
+      label: LocalizedText(label),
       selected: isSelected,
       onSelected: (_) {
         ref.read(selectedGramGoldPurityProvider.notifier).state = purity;
@@ -1451,7 +1191,7 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard>
       padding: const EdgeInsets.only(right: 6),
       child: FilterChip(
         selected: selected,
-        label: Text(label),
+        label: LocalizedText(label),
         onSelected: (_) {
           ref.read(selectedLiveAssetIdProvider.notifier).state = id;
         },

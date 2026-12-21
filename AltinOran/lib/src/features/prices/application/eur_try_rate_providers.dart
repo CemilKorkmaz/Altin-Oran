@@ -41,12 +41,14 @@ class EurTryRateNotifier extends StateNotifier<EurTryRateState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final rate = await _fetchFromApi();
+      if (!mounted) return;
       state = EurTryRateState(
         isLoading: false,
         rate: rate,
         errorMessage: null,
       );
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         isLoading: false,
         errorMessage: 'EUR kuru alınamadı',
@@ -61,7 +63,7 @@ class EurTryRateNotifier extends StateNotifier<EurTryRateState> {
       '/latest',
       {'from': 'EUR', 'to': 'TRY'},
     );
-    final response = await client.get(uri);
+    final response = await client.get(uri).timeout(const Duration(seconds: 10));
     if (response.statusCode != 200) {
       throw Exception('HTTP ${response.statusCode}');
     }

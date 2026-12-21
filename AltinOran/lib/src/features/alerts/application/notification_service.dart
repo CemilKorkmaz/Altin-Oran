@@ -35,9 +35,9 @@ class NotificationService {
     if (_instance._initialized) return;
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const darwin = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
     const settings = InitializationSettings(android: android, iOS: darwin);
     // ignore: discarded_futures
@@ -59,6 +59,19 @@ class NotificationService {
           );
     }
     _instance._initialized = true;
+  }
+
+  /// Called only after an explicit choice in onboarding or settings.
+  static Future<bool> requestPermission() async {
+    try {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        return await _instance._plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission() ?? false;
+      }
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        return await _instance._plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(alert: true, badge: true, sound: true) ?? false;
+      }
+    } catch (_) { return false; }
+    return false;
   }
 
   void _onSelect(NotificationResponse response) {

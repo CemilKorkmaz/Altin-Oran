@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -35,6 +36,7 @@ class PortfolioPage extends ConsumerWidget {
     final eurRateState = ref.watch(eurTryRateProvider);
     final displayCurrency = ref.watch(appSettingsProvider).displayCurrency;
     final goldState = ref.watch(goldPriceProvider);
+    final gramTry = goldPricePerGramInTry(goldState.price, usdRateState.rate);
     final allRates = ref.watch(ratesListProvider);
     final alarmsNotifier = ref.watch(priceAlarmsProvider.notifier);
 
@@ -60,8 +62,8 @@ class PortfolioPage extends ConsumerWidget {
       bottom: false,
       child: Scaffold(
         appBar: AppBar(
-          centerTitle: true,
-          title: const Text('Birikimlerim'),
+          centerTitle: false,
+          title: const LocalizedText('Birikimlerim'),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 8, bottom: 4),
@@ -81,7 +83,7 @@ class PortfolioPage extends ConsumerWidget {
                   );
                 },
                 icon: const Icon(Icons.history_rounded, size: 20),
-                label: const Text(
+                label: const LocalizedText(
                   'İşlem Geçmişi',
                   style: TextStyle(fontSize: 12),
                 ),
@@ -90,7 +92,7 @@ class PortfolioPage extends ConsumerWidget {
           ],
         ),
         body: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(16, 16, 16, transactions.isEmpty ? 16 : 76),
           child: transactions.isEmpty
               ? _EmptyPortfolioView(
                   onAdd: () {
@@ -126,12 +128,12 @@ class PortfolioPage extends ConsumerWidget {
                                 subtitle: 'Açık pozisyon ve kâr/zarar',
                               ),
                               const SizedBox(height: 8),
-                              Text(
+                              LocalizedText(
                                 'Açık pozisyon maliyeti: ${formatDisplayCurrency(summary.totalCost, displayCurrency, usdRateState.rate, eurRateState.rate)}',
                                 style: const TextStyle(fontSize: 14),
                               ),
                               if (displayCurrency != DisplayCurrency.tl)
-                                Text(
+                                LocalizedText(
                                   '≈ ₺${formatMoney(summary.totalCost)}',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -139,26 +141,26 @@ class PortfolioPage extends ConsumerWidget {
                                   ),
                                 ),
                               const SizedBox(height: 4),
-                              Text(
+                              LocalizedText(
                                 'Toplam kâr / zarar: ${summary.totalProfitLoss >= 0 ? '' : '-'}${formatDisplayCurrency(summary.totalProfitLoss.abs(), displayCurrency, usdRateState.rate, eurRateState.rate)}',
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: summary.totalProfitLoss > 0
-                                      ? Colors.green
+                                      ? const Color(0xFF42866B)
                                       : (summary.totalProfitLoss < 0
-                                          ? Colors.red
+                                          ? const Color(0xFFB75F59)
                                           : Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
                                 ),
                               ),
                               if (displayCurrency != DisplayCurrency.tl)
-                                Text(
+                                LocalizedText(
                                   '≈ ₺${formatMoney(summary.totalProfitLoss.abs())}',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: summary.totalProfitLoss > 0
-                                        ? Colors.green
+                                        ? const Color(0xFF42866B)
                                         : (summary.totalProfitLoss < 0
-                                            ? Colors.red
+                                            ? const Color(0xFFB75F59)
                                             : Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
                                   ),
                                 ),
@@ -173,12 +175,12 @@ class PortfolioPage extends ConsumerWidget {
                       title: 'Mevcut Varlıklar',
                       subtitle: 'Birikimlerin listesi',
                     ),
-                    if (goldState.price?.pricePerGram != null) ...[
+                    if (gramTry != null) ...[
                       const SizedBox(height: 4),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Güncel gram altın fiyatı: ₺${formatMoney(goldState.price!.pricePerGram)} / gr',
+                        child: LocalizedText(
+                          'Güncel gram altın fiyatı: ₺${formatMoney(gramTry!)} / gr',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: Theme.of(context)
                                     .colorScheme
@@ -224,7 +226,7 @@ class TransactionsHistoryPage extends ConsumerWidget {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('İşlem Geçmişi'),
+          title: const LocalizedText('İşlem Geçmişi'),
         ),
         body: Padding(
           padding: const EdgeInsets.all(16),
@@ -287,7 +289,7 @@ class _TransactionHistoryList extends ConsumerWidget {
       children.add(
         Padding(
           padding: const EdgeInsets.only(top: 16, bottom: 6),
-          child: Text(
+          child: LocalizedText(
             _dayHeaderLabel(day),
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
@@ -322,7 +324,7 @@ class _TransactionHistoryList extends ConsumerWidget {
   ) {
     final isBuy = tx.direction == TransactionDirection.buy;
     final dateTimeLabel = dateFormatter.format(tx.dateTime);
-    final directionColor = isBuy ? Colors.green : Colors.red;
+    final directionColor = isBuy ? const Color(0xFF42866B) : const Color(0xFFB75F59);
     final directionLabel = isBuy ? 'Alış' : 'Satış';
     final sourceLabel = _priceSourceLabel(tx.priceSource, tx.isManualPrice);
     final sourceIcon = _priceSourceIcon(tx.priceSource, tx.isManualPrice);
@@ -339,12 +341,12 @@ class _TransactionHistoryList extends ConsumerWidget {
         leading: CircleAvatar(
           backgroundColor: _holdingAvatarColor(tx.assetType, tx.customAssetId),
           foregroundColor: Colors.white,
-          child: Text(_assetTypeShort(tx.assetType), style: const TextStyle(fontSize: 12)),
+          child: LocalizedText(_assetTypeShort(tx.assetType), style: const TextStyle(fontSize: 12)),
         ),
         title: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
+            LocalizedText(
               tx.goldPurity != null
                   ? '${_assetTypeLabel(tx.assetType)} (${_goldPurityLabel(tx.goldPurity!)})'
                   : _assetTypeLabel(tx.assetType),
@@ -355,7 +357,7 @@ class _TransactionHistoryList extends ConsumerWidget {
                 color: directionColor.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
+              child: LocalizedText(
                 directionLabel,
                 style: TextStyle(fontSize: 12, color: directionColor, fontWeight: FontWeight.w600),
               ),
@@ -367,22 +369,22 @@ class _TransactionHistoryList extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 4),
-            Text('Tarih / saat: $dateTimeLabel'),
-            Text('Miktar: ${tx.amount}'),
-            Text('Birim fiyat: ${formatDisplayCurrency(tx.unitPrice, displayCurrency, usdRate, eurRate)}'),
-            Text('Toplam tutar: ${formatDisplayCurrency(tx.totalValue, displayCurrency, usdRate, eurRate)}'),
+            LocalizedText('Tarih / saat: $dateTimeLabel'),
+            LocalizedText('Miktar: ${tx.amount}'),
+            LocalizedText('Birim fiyat: ${formatDisplayCurrency(tx.unitPrice, displayCurrency, usdRate, eurRate)}'),
+            LocalizedText('Toplam tutar: ${formatDisplayCurrency(tx.totalValue, displayCurrency, usdRate, eurRate)}'),
             Row(
               children: [
                 Icon(sourceIcon, size: 16, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6)),
                 const SizedBox(width: 4),
-                Text(sourceLabel, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
+                LocalizedText(sourceLabel, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
               ],
             ),
-            Text('Kanal: ${_purchaseChannelLabel(tx.purchaseChannel)}'),
+            LocalizedText('Kanal: ${_purchaseChannelLabel(tx.purchaseChannel)}'),
             if (tx.note != null && tx.note!.trim().isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text(tx.note!, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6))),
+                child: LocalizedText(tx.note!, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6))),
               ),
           ],
         ),
@@ -411,8 +413,8 @@ class _TransactionHistoryList extends ConsumerWidget {
             }
           },
           itemBuilder: (context) => const [
-            PopupMenuItem(value: _PortfolioAction.edit, child: Text('Düzenle')),
-            PopupMenuItem(value: _PortfolioAction.sell, child: Text('Satış yap')),
+            PopupMenuItem(value: _PortfolioAction.edit, child: LocalizedText('Düzenle')),
+            PopupMenuItem(value: _PortfolioAction.sell, child: LocalizedText('Satış yap')),
           ],
         ),
       ),
@@ -511,10 +513,10 @@ class _HoldingsList extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (assetProfitLoss != 0) ...[
-              Text(
+              LocalizedText(
                 '${assetProfitLoss > 0 ? '+' : ''}₺${formatMoney(assetProfitLoss.abs())}',
                 style: TextStyle(
-                  color: assetProfitLoss > 0 ? Colors.green : Colors.red,
+                  color: assetProfitLoss > 0 ? const Color(0xFF42866B) : const Color(0xFFB75F59),
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -550,7 +552,7 @@ class _HoldingsList extends ConsumerWidget {
                     children: [
                       Icon(Icons.sell_rounded, size: 18, color: sellColor),
                       const SizedBox(width: 6),
-                      Text(
+                      LocalizedText(
                         'Sat',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
@@ -582,15 +584,15 @@ class _HoldingsList extends ConsumerWidget {
             leading: CircleAvatar(
               backgroundColor: _holdingAvatarColor(asset, key.customAssetId),
               foregroundColor: Colors.white,
-              child: Text(
+              child: LocalizedText(
                 _assetTypeShort(asset),
                 style: const TextStyle(fontSize: 12),
               ),
             ),
-            title: Text(
+            title: LocalizedText(
               _holdingTitle(ref, asset, purity, key.customAssetId),
             ),
-            subtitle: Text('Miktar: ${amount.toStringAsFixed(2)} $unitLabel'),
+            subtitle: LocalizedText('Miktar: ${amount.toStringAsFixed(2)} $unitLabel'),
             trailing: trailing,
           ),
         );
@@ -609,7 +611,7 @@ class _EmptyPortfolioView extends StatelessWidget {
     return EmptyStateView(
       icon: Icons.account_balance_wallet_outlined,
       title: 'Henüz portföyünde kayıtlı varlık yok',
-      description: 'Hadi bakalım, ilk yatırımını ekle. Altın, döviz veya kripto alış/satışını kaydedebilirsin.',
+      description: 'Altın, döviz ve diğer varlıklarınızı ekleyerek birikiminizi takip etmeye başlayın.',
       actionLabel: 'Yatırım Ekle',
       onAction: onAdd,
     );
@@ -703,7 +705,7 @@ class AssetDetailPage extends ConsumerWidget {
       }
     }
 
-    final currentGramPrice = goldState.price?.pricePerGram;
+    final currentGramPrice = goldPricePerGramInTry(goldState.price, usdRateState.rate);
     final currentValue = isGoldType && currentGramPrice != null && currentGramPrice > 0
         ? remainingGrams * currentGramPrice
         : remainingCost;
@@ -743,13 +745,13 @@ class AssetDetailPage extends ConsumerWidget {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: Text(title),
+          title: LocalizedText(title),
         ),
         body: filtered.isEmpty
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(
+                  child: LocalizedText(
                     'Bu varlık için henüz işlem kaydı yok.',
                     style: Theme.of(context).textTheme.bodyLarge,
                     textAlign: TextAlign.center,
@@ -768,16 +770,16 @@ class AssetDetailPage extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          LocalizedText(
                             'Özet',
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (isGoldType && goldState.price?.pricePerGram != null) ...[
+                          if (isGoldType && currentGramPrice != null) ...[
                             const SizedBox(height: 6),
-                            Text(
-                              'Güncel gram altın fiyatı: ₺${formatMoney(goldState.price!.pricePerGram)} / gr',
+                            LocalizedText(
+                              'Güncel gram altın fiyatı: ₺${formatMoney(currentGramPrice!)} / gr',
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: Theme.of(context)
                                         .colorScheme
@@ -790,7 +792,7 @@ class AssetDetailPage extends ConsumerWidget {
                           _detailRow(context, 'Miktar', miktarText),
                           if (isGoldType && remainingGrams > 0) ...[
                             const SizedBox(height: 4),
-                            Text(
+                            LocalizedText(
                               'Gram karşılığı: ${remainingGrams.toStringAsFixed(2)} gr',
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
@@ -802,7 +804,7 @@ class AssetDetailPage extends ConsumerWidget {
                           if (usdRateState.rate != null && usdRateState.rate! > 0)
                             Padding(
                               padding: const EdgeInsets.only(left: 0, top: 2),
-                              child: Text(
+                              child: LocalizedText(
                                 '≈ \$${(remainingCost / usdRateState.rate!).toStringAsFixed(0)}',
                                 style: TextStyle(
                                   fontSize: 12,
@@ -813,24 +815,24 @@ class AssetDetailPage extends ConsumerWidget {
                           const SizedBox(height: 6),
                           _detailRow(context, 'Güncel değer (tahmini)', '₺${formatMoney(currentValue)}'),
                           const SizedBox(height: 8),
-                          Text(
+                          LocalizedText(
                             'Kâr / Zarar: ₺${totalPnL >= 0 ? '' : '-'}${formatMoney(totalPnL.abs())}',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: totalPnL > 0 ? Colors.green : (totalPnL < 0 ? Colors.red : Theme.of(context).colorScheme.onSurface),
+                              color: totalPnL > 0 ? const Color(0xFF42866B) : (totalPnL < 0 ? const Color(0xFFB75F59) : Theme.of(context).colorScheme.onSurface),
                             ),
                           ),
                           if (usdRateState.rate != null && usdRateState.rate! > 0)
-                            Text(
+                            LocalizedText(
                               '≈ \$${(totalPnL / usdRateState.rate!).toStringAsFixed(0)}',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: totalPnL > 0 ? Colors.green : (totalPnL < 0 ? Colors.red : Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
+                                color: totalPnL > 0 ? const Color(0xFF42866B) : (totalPnL < 0 ? const Color(0xFFB75F59) : Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
                               ),
                             ),
                           const SizedBox(height: 8),
-                          Text(
+                          LocalizedText(
                             'Satışlardan kâr/zarar: ₺${formatMoney(realizedPnL)}  ·  Elde tutulan pozisyon kâr/zararı: ₺${formatMoney(unrealizedPnL)}',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
@@ -841,7 +843,7 @@ class AssetDetailPage extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text(
+                  LocalizedText(
                     'İşlem tarihçesi',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
@@ -852,7 +854,7 @@ class AssetDetailPage extends ConsumerWidget {
                   ...filtered.map((tx) {
                     final isBuy = tx.direction == TransactionDirection.buy;
                     final directionColor =
-                        isBuy ? Colors.green : Colors.red;
+                        isBuy ? const Color(0xFF42866B) : const Color(0xFFB75F59);
                     final directionLabel =
                         globalDirectionLabels[tx.id] ?? (isBuy ? 'Alış' : 'Satış');
                     return Padding(
@@ -884,7 +886,7 @@ class AssetDetailPage extends ConsumerWidget {
                                         borderRadius:
                                             BorderRadius.circular(8),
                                       ),
-                                      child: Text(
+                                      child: LocalizedText(
                                         directionLabel,
                                         style: TextStyle(
                                           fontSize: 12,
@@ -894,7 +896,7 @@ class AssetDetailPage extends ConsumerWidget {
                                       ),
                                     ),
                                     const Spacer(),
-                                    Text(
+                                    LocalizedText(
                                       '₺${formatMoney(tx.totalValue)}',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
@@ -904,14 +906,14 @@ class AssetDetailPage extends ConsumerWidget {
                                   ],
                                 ),
                                 const SizedBox(height: 6),
-                                Text(
+                                LocalizedText(
                                   '${tx.amount.toStringAsFixed(2)} $unitLabel × ₺${formatMoney(tx.unitPrice)}',
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodyMedium,
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
+                                LocalizedText(
                                   dateFormatter.format(tx.dateTime),
                                   style: Theme.of(context)
                                       .textTheme
@@ -926,7 +928,7 @@ class AssetDetailPage extends ConsumerWidget {
                                 if (tx.note != null &&
                                     tx.note!.trim().isNotEmpty) ...[
                                   const SizedBox(height: 4),
-                                  Text(
+                                  LocalizedText(
                                     tx.note!,
                                     style: Theme.of(context)
                                         .textTheme
@@ -981,13 +983,13 @@ class AssetDetailPage extends ConsumerWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
+        LocalizedText(
           label,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
           ),
         ),
-        Text(
+        LocalizedText(
           value,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
@@ -1030,7 +1032,7 @@ class _AssetDetailSellButton extends StatelessWidget {
             children: [
               Icon(Icons.sell_rounded, size: 22, color: sellColor),
               const SizedBox(width: 10),
-              Text(
+              LocalizedText(
                 'Sat',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,

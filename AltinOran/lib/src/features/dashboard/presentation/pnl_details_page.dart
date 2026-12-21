@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,7 +21,7 @@ class PnlDetailsPage extends ConsumerWidget {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Kâr / Zarar Detayı'),
+          title: const LocalizedText('Kâr / Zarar Detayı'),
         ),
         body: Padding(
           padding: const EdgeInsets.all(16),
@@ -32,50 +33,50 @@ class PnlDetailsPage extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      const LocalizedText(
                         'Genel Özet',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(
+                      LocalizedText(
                         'Toplam kâr / zarar: ₺${formatMoney(summary.totalProfitLoss)}',
                         style: TextStyle(
                           fontSize: 14,
                           color: summary.totalProfitLoss > 0
-                              ? Colors.green
+                              ? const Color(0xFF42866B)
                               : (summary.totalProfitLoss < 0
-                                  ? Colors.red
+                                  ? const Color(0xFFB75F59)
                                   : Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      LocalizedText(
                         'Satışlardan kâr/zarar: ₺${formatMoney(summary.realizedProfitLoss)}',
                         style: TextStyle(
                           fontSize: 13,
                           color: summary.realizedProfitLoss > 0
-                              ? Colors.green
+                              ? const Color(0xFF42866B)
                               : (summary.realizedProfitLoss < 0
-                                  ? Colors.red
+                                  ? const Color(0xFFB75F59)
                                   : Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
+                      LocalizedText(
                         'Elde tutulan pozisyon kâr/zararı (güncel fiyata göre): ₺${formatMoney(summary.unrealizedProfitLoss)}',
                         style: TextStyle(
                           fontSize: 13,
                           color: summary.unrealizedProfitLoss > 0
-                              ? Colors.green
+                              ? const Color(0xFF42866B)
                               : (summary.unrealizedProfitLoss < 0
-                                  ? Colors.red
+                                  ? const Color(0xFFB75F59)
                                   : Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(
+                      LocalizedText(
                         _buildExplanation(summary),
                         style: TextStyle(
                           fontSize: 12,
@@ -87,7 +88,7 @@ class PnlDetailsPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
+              LocalizedText(
                 'Satışlardan Kâr/Zarar',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
@@ -96,7 +97,7 @@ class PnlDetailsPage extends ConsumerWidget {
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text(
+                    child: LocalizedText(
                       'Henüz kâr/zarar oluşmuş bir satış işlemi yok.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
@@ -206,8 +207,8 @@ class _RealizedPnlCard extends StatelessWidget {
     final isProfit = row.profitLoss > 0;
     final isLoss = row.profitLoss < 0;
     final color = isProfit
-        ? Colors.green
-        : (isLoss ? Colors.red : Theme.of(context).colorScheme.primary);
+        ? const Color(0xFF42866B)
+        : (isLoss ? const Color(0xFFB75F59) : Theme.of(context).colorScheme.primary);
 
     return Card(
       child: Padding(
@@ -226,13 +227,13 @@ class _RealizedPnlCard extends StatelessWidget {
                           Theme.of(context).colorScheme.primary.withOpacity(0.12),
                       foregroundColor:
                           Theme.of(context).colorScheme.primary,
-                      child: Text(
+                      child: LocalizedText(
                         _assetTypeShort(row.assetType),
                         style: const TextStyle(fontSize: 10),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
+                    LocalizedText(
                       assetLabel,
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
@@ -240,7 +241,7 @@ class _RealizedPnlCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                Text(
+                LocalizedText(
                   (row.profitLoss >= 0 ? '₺' : '-₺') +
                       formatMoney(row.profitLoss.abs()),
                   style: TextStyle(
@@ -251,7 +252,7 @@ class _RealizedPnlCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
+            LocalizedText(
               dateLabel,
               style: TextStyle(
                 fontSize: 12,
@@ -259,15 +260,15 @@ class _RealizedPnlCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
+            LocalizedText(
               'Miktar: ${row.amount.toStringAsFixed(4)} $unitLabel',
               style: const TextStyle(fontSize: 13),
             ),
-            Text(
+            LocalizedText(
               'Ortalama maliyet: ₺${formatMoney(row.avgCostPerUnit)}',
               style: const TextStyle(fontSize: 13),
             ),
-            Text(
+            LocalizedText(
               'Satış fiyatı: ₺${formatMoney(row.sellPricePerUnit)}',
               style: const TextStyle(fontSize: 13),
             ),

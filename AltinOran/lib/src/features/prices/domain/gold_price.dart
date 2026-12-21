@@ -22,12 +22,21 @@ class GoldPrice {
     required this.pricePerGram,
     required this.pricePerOunce,
     required this.lastUpdated,
+    this.source,
   });
 
   final PriceRegion region;
   final double pricePerGram;
   final double pricePerOunce;
   final DateTime lastUpdated;
+  final String? source;
+}
+
+/// Convert the selected market quote to TRY before using it in a TRY portfolio.
+double? goldPricePerGramInTry(GoldPrice? price, double? usdTry) {
+  if (price == null) return null;
+  if (price.region == PriceRegion.turkey) return price.pricePerGram;
+  return usdTry != null && usdTry > 0 ? price.pricePerGram * usdTry : null;
 }
 
 @immutable

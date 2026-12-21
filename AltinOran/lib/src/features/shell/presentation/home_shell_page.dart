@@ -1,10 +1,15 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../alerts/application/notification_service.dart';
 import '../../alerts/application/price_alarm_providers.dart';
 import '../../alerts/presentation/alarm_notification_banner.dart';
 import '../../dashboard/presentation/dashboard_page.dart';
+import '../../prices/application/gold_price_providers.dart';
 import '../../rates/presentation/rates_page.dart';
 import '../../portfolio/presentation/portfolio_page.dart';
 import '../../stats/presentation/stats_page.dart';
@@ -12,104 +17,7 @@ import '../../goals/presentation/goals_page.dart';
 import '../../settings/presentation/settings_page.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../transactions/presentation/add_transaction_page.dart';
-
-/// Ekranda sürüklenebilir FAB: basılı tutup kaydırınca konumu değişir.
-/// bodySize: Scaffold body alanının boyutu (alt çizgi = nav bar üstü).
-class _DraggableFab extends StatefulWidget {
-  const _DraggableFab({required this.onPressed, required this.bodySize});
-
-  final VoidCallback onPressed;
-  final Size bodySize;
-
-  @override
-  State<_DraggableFab> createState() => _DraggableFabState();
-}
-
-class _DraggableFabState extends State<_DraggableFab> {
-  Offset _offset = Offset.zero;
-  bool _initialized = false;
-  static const double _kFabWidth = 176;
-  static const double _kFabHeight = 48;
-  static const double _kPadding = 16;
-  /// Alt sınır: body'nin en altı (nav bar üst çizgisi) — FAB tam çizgiye kadar inebilir.
-  static const double _kMinMarginAboveNav = 0;
-
-  void _initPosition(Size bodySize, EdgeInsets padding) {
-    if (_initialized) return;
-    _initialized = true;
-    final bottomLimit = bodySize.height - _kFabHeight - _kPadding - _kMinMarginAboveNav;
-    _offset = Offset(
-      bodySize.width - _kFabWidth - _kPadding,
-      bottomLimit,
-    );
-    _clampOffset(bodySize, padding);
-  }
-
-  void _clampOffset(Size bodySize, EdgeInsets padding) {
-    final topLimit = padding.top + _kPadding;
-    final bottomLimit = bodySize.height - _kFabHeight - _kPadding - _kMinMarginAboveNav;
-    _offset = Offset(
-      _offset.dx.clamp(_kPadding, bodySize.width - _kFabWidth - _kPadding),
-      _offset.dy.clamp(topLimit, bottomLimit),
-    );
-  }
-
-  void _onPanUpdate(Size bodySize, EdgeInsets padding, DragUpdateDetails details) {
-    setState(() {
-      _offset += details.delta;
-      _clampOffset(bodySize, padding);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
-    _initPosition(widget.bodySize, padding);
-    _clampOffset(widget.bodySize, padding);
-
-    return Positioned(
-      left: _offset.dx,
-      top: _offset.dy,
-      child: Material(
-        elevation: 8,
-        shadowColor: Colors.black45,
-        borderRadius: BorderRadius.circular(16),
-        child: GestureDetector(
-          onTap: widget.onPressed,
-          onPanUpdate: (details) => _onPanUpdate(widget.bodySize, padding, details),
-            child: Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: widget.onPressed,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add_rounded, color: Colors.black87, size: 22),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Yatırım Ekle / Sat',
-                      style: TextStyle(
-                        color: Colors.black87,
-                        fontWeight: FontWeight.w700,
-                        fontSize: Theme.of(context).textTheme.titleSmall?.fontSize ?? 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+import '../../transactions/application/transactions_providers.dart';
 
 class HomeShellPage extends ConsumerStatefulWidget {
   const HomeShellPage({super.key});
@@ -118,28 +26,48 @@ class HomeShellPage extends ConsumerStatefulWidget {
   ConsumerState<HomeShellPage> createState() => _HomeShellPageState();
 }
 
-class _HomeShellPageState extends ConsumerState<HomeShellPage> {
+class _HomeShellPageState extends ConsumerState<HomeShellPage> with WidgetsBindingObserver {
   int _index = 0;
+  final Set<int> _visited = {0};
   bool _launchChecked = false;
+  Timer? _marketTimer;
+  bool _foreground = true;
 
   final _pages = const [
     DashboardPage(),
     RatesPage(),
     PortfolioPage(),
-    StatsPage(),
     GoalsPage(),
-    SettingsPage(),
+    _MorePage(),
   ];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _marketTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted && _foreground) ref.read(turkishMarketProvider.notifier).refresh();
+    });
     NotificationService.setOnNotificationTap((data) {
       if (mounted) {
         ref.read(pendingAlarmProvider.notifier).state = data;
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkLaunchFromNotification());
+  }
+
+  @override
+  void dispose() {
+    _marketTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    NotificationService.setOnNotificationTap(null);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground && mounted) ref.read(turkishMarketProvider.notifier).refresh();
   }
 
   Future<void> _checkLaunchFromNotification() async {
@@ -174,60 +102,65 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
       ref.read(pendingAlarmProvider.notifier).state = null;
     });
 
-    final showFab = _index == 0 || _index == 2;
+    final showFab = _index == 0 || (_index == 2 && ref.watch(transactionsProvider).isNotEmpty);
     final theme = Theme.of(context);
 
     return Scaffold(
       body: Column(
         children: [
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final bodySize = Size(
-                  constraints.maxWidth,
-                  constraints.maxHeight,
-                );
-                return Stack(
-                  children: [
-                    _pages[_index],
-                    if (showFab)
-                      _DraggableFab(
-                        onPressed: () {
-                          final defaultPurity = ref.read(appSettingsProvider).defaultGramPurity;
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => AddTransactionPage(
-                                presetGoldPurity: defaultPurity,
-                              ),
-                            ),
-                          );
-                        },
-                        bodySize: bodySize,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: IndexedStack(
+                    index: _index,
+                    children: [for (var i = 0; i < _pages.length; i++)
+                      _visited.contains(i) ? _pages[i] : const SizedBox.shrink()],
+                  ),
+                ),
+                if (showFab)
+                  Positioned(
+                    right: 20,
+                    bottom: 12,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        final defaultPurity = ref.read(appSettingsProvider).defaultGramPurity;
+                        Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => AddTransactionPage(presetGoldPurity: defaultPurity),
+                        ));
+                      },
+                      icon: const Icon(CupertinoIcons.add, size: 19),
+                      label: const LocalizedText('İşlem ekle'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                        shape: const StadiumBorder(),
                       ),
-                  ],
-                );
-              },
+                    ),
+                  ),
+              ],
             ),
           ),
           Container(
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
+              border: Border(top: BorderSide(color: theme.dividerColor)),
             ),
             child: SafeArea(
               top: false,
               child: BottomNavigationBar(
-                elevation: 0,
-                backgroundColor: Colors.transparent,
                 currentIndex: _index,
-                onTap: (i) => setState(() => _index = i),
+                onTap: (i) => setState(() { _visited.add(i); _index = i; }),
                 type: BottomNavigationBarType.fixed,
+                elevation: 0,
+                iconSize: 22,
+                selectedFontSize: 10,
+                unselectedFontSize: 10,
                 items: const [
-                  BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Ana Sayfa'),
-                  BottomNavigationBarItem(icon: Icon(Icons.trending_up_rounded), label: 'Kurlar'),
-                  BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_rounded), label: 'Birikimlerim'),
-                  BottomNavigationBarItem(icon: Icon(Icons.show_chart_rounded), label: 'İstatistik'),
-                  BottomNavigationBarItem(icon: Icon(Icons.flag_rounded), label: 'Hedefler'),
-                  BottomNavigationBarItem(icon: Icon(Icons.settings_rounded), label: 'Ayarlar'),
+                  BottomNavigationBarItem(icon: Icon(CupertinoIcons.house), activeIcon: Icon(CupertinoIcons.house_fill), label: 'Ana sayfa'),
+                  BottomNavigationBarItem(icon: Icon(CupertinoIcons.chart_bar), activeIcon: Icon(CupertinoIcons.chart_bar_fill), label: 'Kurlar'),
+                  BottomNavigationBarItem(icon: Icon(CupertinoIcons.creditcard), activeIcon: Icon(CupertinoIcons.creditcard_fill), label: 'Birikim'),
+                  BottomNavigationBarItem(icon: Icon(CupertinoIcons.flag), activeIcon: Icon(CupertinoIcons.flag_fill), label: 'Hedefler'),
+                  BottomNavigationBarItem(icon: Icon(CupertinoIcons.ellipsis_circle), activeIcon: Icon(CupertinoIcons.ellipsis_circle_fill), label: 'Diğer'),
                 ],
               ),
             ),
@@ -238,3 +171,55 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> {
   }
 }
 
+class _MorePage extends StatelessWidget {
+  const _MorePage();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(bottom: false, child: Scaffold(
+      appBar: AppBar(title: const LocalizedText('Daha fazlası')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(20, 10, 20, 30), children: [
+        LocalizedText('BİRİKİMİNİZ', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.outline, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        Card(child: Column(children: [
+          _MoreRow(icon: CupertinoIcons.chart_pie, title: 'İstatistikler', subtitle: 'Birikiminize daha yakından bakın', page: const StatsPage()),
+          Divider(height: 1, indent: 72, color: theme.dividerColor),
+          _MoreRow(icon: CupertinoIcons.settings, title: 'Ayarlar', subtitle: 'Görünüm, para birimi ve yedekleme', page: const SettingsPage()),
+        ])),
+        const SizedBox(height: 24),
+        LocalizedText('ALTIN ORAN', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.outline, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        Card(child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(CupertinoIcons.sparkles, color: theme.colorScheme.primary, size: 20)),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            LocalizedText('Birikiminize alan açın', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            LocalizedText('Tüm varlıklarınız, tek bir yerde.', style: theme.textTheme.bodySmall),
+          ])),
+        ]))),
+      ]),
+    ));
+  }
+}
+
+class _MoreRow extends StatelessWidget {
+  const _MoreRow({required this.icon, required this.title, required this.subtitle, required this.page});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget page;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      leading: Container(width: 40, height: 40, decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: .10), borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 20, color: theme.colorScheme.primary)),
+      title: LocalizedText(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+      subtitle: LocalizedText(subtitle, style: theme.textTheme.bodySmall),
+      trailing: Icon(CupertinoIcons.chevron_forward, size: 17, color: theme.colorScheme.outline),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
+    );
+  }
+}

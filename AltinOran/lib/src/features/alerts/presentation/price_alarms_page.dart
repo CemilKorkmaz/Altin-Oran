@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,7 +18,7 @@ class PriceAlarmsPage extends ConsumerWidget {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Fiyat Alarmlarım'),
+          title: const LocalizedText('Fiyat Alarmlarım'),
         ),
         body: Padding(
           padding: const EdgeInsets.all(16),
@@ -75,7 +76,7 @@ class PriceAlarmsPage extends ConsumerWidget {
                                         MainAxisAlignment.spaceBetween,
                                     children: [
                                       Expanded(
-                                        child: Text(
+                                        child: LocalizedText(
                                           alarm.assetName,
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w600,
@@ -94,7 +95,7 @@ class PriceAlarmsPage extends ConsumerWidget {
                                           color:
                                               statusColor.withOpacity(0.12),
                                         ),
-                                        child: Text(
+                                        child: LocalizedText(
                                           statusText,
                                           style: TextStyle(
                                             fontSize: 11,
@@ -105,12 +106,12 @@ class PriceAlarmsPage extends ConsumerWidget {
                                     ],
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
+                                  LocalizedText(
                                     'Fiyat ${dirText} ₺${formatMoney(alarm.targetPrice)}',
                                     style: theme.textTheme.bodySmall,
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(
+                                  LocalizedText(
                                     'Oluşturulma: ${_formatDateTime(alarm.createdAt)}',
                                     style:
                                         theme.textTheme.bodySmall?.copyWith(
@@ -132,7 +133,7 @@ class PriceAlarmsPage extends ConsumerWidget {
                                           Icons.edit_rounded,
                                           size: 18,
                                         ),
-                                        label: const Text('Düzenle'),
+                                        label: const LocalizedText('Düzenle'),
                                       ),
                                       const SizedBox(width: 4),
                                       TextButton.icon(
@@ -146,7 +147,7 @@ class PriceAlarmsPage extends ConsumerWidget {
                                           Icons.delete_outline_rounded,
                                           size: 18,
                                         ),
-                                        label: const Text('Sil'),
+                                        label: const LocalizedText('Sil'),
                                         style: TextButton.styleFrom(
                                           foregroundColor: Colors.red,
                                         ),
@@ -207,7 +208,7 @@ void _openEditAlarmSheet(
               children: [
                 Row(
                   children: [
-                    Text(
+                    LocalizedText(
                       'Alarmı düzenle',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -221,14 +222,14 @@ void _openEditAlarmSheet(
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
+                LocalizedText(
                   alarm.assetName,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurface.withOpacity(0.8),
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(
+                LocalizedText(
                   'Koşul',
                   style: theme.textTheme.labelSmall,
                 ),
@@ -236,7 +237,7 @@ void _openEditAlarmSheet(
                 Row(
                   children: [
                     ChoiceChip(
-                      label: const Text('ÜZERİNE çıkarsa'),
+                      label: const LocalizedText('ÜZERİNE çıkarsa'),
                       selected: direction == AlarmDirection.above,
                       onSelected: (_) {
                         setModalState(() {
@@ -246,7 +247,7 @@ void _openEditAlarmSheet(
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: const Text('ALTINA düşerse'),
+                      label: const LocalizedText('ALTINA düşerse'),
                       selected: direction == AlarmDirection.below,
                       onSelected: (_) {
                         setModalState(() {
@@ -277,7 +278,7 @@ void _openEditAlarmSheet(
                       if (value == null) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Geçerli bir hedef fiyat gir.'),
+                            content: LocalizedText('Geçerli bir hedef fiyat gir.'),
                           ),
                         );
                         return;
@@ -294,7 +295,7 @@ void _openEditAlarmSheet(
                       Navigator.of(context).pop();
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(
+                          content: LocalizedText(
                             '${alarm.assetName} için alarm güncellendi.',
                           ),
                           duration: const Duration(seconds: 2),
@@ -302,7 +303,7 @@ void _openEditAlarmSheet(
                       );
                     },
                     icon: const Icon(Icons.save_rounded),
-                    label: const Text('Kaydet'),
+                    label: const LocalizedText('Kaydet'),
                   ),
                 ),
               ],

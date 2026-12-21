@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,8 @@ import '../../../core/widgets/section_header.dart';
 import '../../transactions/application/transactions_providers.dart';
 import '../../transactions/domain/investment_transaction.dart';
 import '../../prices/application/gold_price_providers.dart';
+import '../../prices/application/usd_try_rate_providers.dart';
+import '../../prices/domain/gold_price.dart';
 import '../../portfolio/presentation/portfolio_page.dart';
 import '../../dashboard/presentation/pnl_details_page.dart';
 import '../../dashboard/presentation/dashboard_page.dart' show PortfolioDistributionCard;
@@ -40,7 +43,7 @@ void _showDayDetailPopup(BuildContext context, WidgetRef ref, StatsChartPoint po
   final theme = Theme.of(context);
   final transactions = ref.read(transactionsProvider);
   final onDay = transactionsOnDay(transactions, point.date);
-  final pnlColor = point.totalPnl >= 0 ? Colors.green : Colors.red;
+  final pnlColor = point.totalPnl >= 0 ? const Color(0xFF42866B) : const Color(0xFFB75F59);
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -53,7 +56,7 @@ void _showDayDetailPopup(BuildContext context, WidgetRef ref, StatsChartPoint po
           Row(
             children: [
               Expanded(
-                child: Text(
+                child: LocalizedText(
                   _formatFullDate(point.date),
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                 ),
@@ -77,7 +80,7 @@ void _showDayDetailPopup(BuildContext context, WidgetRef ref, StatsChartPoint po
           ),
           if (onDay.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Text('O günkü işlemler', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
+            LocalizedText('O günkü işlemler', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             ...onDay.map((tx) => Padding(
               padding: const EdgeInsets.only(bottom: 6),
@@ -87,11 +90,11 @@ void _showDayDetailPopup(BuildContext context, WidgetRef ref, StatsChartPoint po
                   Icon(
                     tx.direction == TransactionDirection.buy ? Icons.add_circle_outline : Icons.remove_circle_outline,
                     size: 18,
-                    color: tx.direction == TransactionDirection.buy ? Colors.green : Colors.red,
+                    color: tx.direction == TransactionDirection.buy ? const Color(0xFF42866B) : const Color(0xFFB75F59),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: LocalizedText(
                       '${tx.direction == TransactionDirection.buy ? "Alış" : "Satış"}: ${_assetLabel(tx)} ${tx.amount.toStringAsFixed(tx.assetType == AssetType.gramAltin || tx.assetType == AssetType.gumus ? 2 : 0)} ${_assetUnit(tx)}, ₺${formatMoney(tx.unitPrice)}/birim',
                       style: theme.textTheme.bodySmall,
                       maxLines: 2,
@@ -104,7 +107,7 @@ void _showDayDetailPopup(BuildContext context, WidgetRef ref, StatsChartPoint po
           ] else
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('Bu günde işlem yok.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.6))),
+              child: LocalizedText('Bu günde işlem yok.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.6))),
             ),
         ],
       ),
@@ -163,8 +166,8 @@ class _DetailChip extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.7))),
-          Text(value, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: valueColor)),
+          LocalizedText(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.7))),
+          LocalizedText(value, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: valueColor)),
         ],
       ),
     );
@@ -203,7 +206,8 @@ class StatsPage extends ConsumerWidget {
       bottom: false,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('İstatistikler'),
+          leading: Navigator.of(context).canPop() ? const BackButton() : null,
+          title: const LocalizedText('İstatistikler'),
         ),
         body: transactions.isEmpty
             ? const _EmptyStatsView()
@@ -263,7 +267,7 @@ class _StatsTimeFilterChips extends ConsumerWidget {
       children: StatsTimeRange.values.map((range) {
         final isSelected = selected == range;
         return FilterChip(
-          label: Text(range.label),
+          label: LocalizedText(range.label),
           selected: isSelected,
           onSelected: (_) => notifier.state = range,
         );
@@ -303,7 +307,7 @@ class _CostOverTimeChartState extends ConsumerState<_CostOverTimeChart> {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(
+          child: LocalizedText(
             'Maliyet (birikim) zaman içinde — yeterli veri yok',
             style: theme.textTheme.titleSmall,
           ),
@@ -321,7 +325,7 @@ class _CostOverTimeChartState extends ConsumerState<_CostOverTimeChart> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            LocalizedText(
               'Maliyet (birikim) zaman içinde',
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
@@ -333,7 +337,7 @@ class _CostOverTimeChartState extends ConsumerState<_CostOverTimeChart> {
                   color: theme.colorScheme.primaryContainer.withOpacity(0.6),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
+                child: LocalizedText(
                   '${_formatDayMonth(points[_touchedSpotIndex!].date)}: ₺${formatMoney(points[_touchedSpotIndex!].costBasis)}',
                   style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
@@ -399,7 +403,7 @@ class _CostOverTimeChartState extends ConsumerState<_CostOverTimeChart> {
                           if (!showAll && !isFirst && !isLast) return const SizedBox.shrink();
                           return Padding(
                             padding: EdgeInsets.only(top: 8, left: isFirst ? 4 : 2, right: isLast ? 4 : 2),
-                            child: Text(_formatDayMonth(d), style: theme.textTheme.labelSmall, overflow: TextOverflow.ellipsis, maxLines: 1),
+                            child: LocalizedText(_formatDayMonth(d), style: theme.textTheme.labelSmall, overflow: TextOverflow.ellipsis, maxLines: 1),
                           );
                         },
                       ),
@@ -412,12 +416,12 @@ class _CostOverTimeChartState extends ConsumerState<_CostOverTimeChart> {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
+            LocalizedText(
               '₺${formatMoney(points.last.costBasis)}',
               style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 2),
-            Text(
+            LocalizedText(
               'Dönem: ${_formatDayMonth(rangeStart)} - ${_formatDayMonth(lastDay)}',
               style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.6)),
             ),
@@ -459,7 +463,7 @@ class _RealizedPnlOverTimeChartState extends ConsumerState<_RealizedPnlOverTimeC
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(
+          child: LocalizedText(
             'Toplam kâr/zarar zaman içinde — yeterli veri yok',
             style: theme.textTheme.titleSmall,
           ),
@@ -475,14 +479,14 @@ class _RealizedPnlOverTimeChartState extends ConsumerState<_RealizedPnlOverTimeC
         .entries
         .map((e) => FlSpot(e.key.toDouble(), (e.value.totalPnl - minPnl) / span))
         .toList();
-    final pnlColor = points.last.totalPnl >= 0 ? Colors.green : Colors.red;
+    final pnlColor = points.last.totalPnl >= 0 ? const Color(0xFF42866B) : const Color(0xFFB75F59);
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            LocalizedText(
               'Toplam kâr/zarar zaman içinde',
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
@@ -491,10 +495,10 @@ class _RealizedPnlOverTimeChartState extends ConsumerState<_RealizedPnlOverTimeC
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: (points[_touchedSpotIndex!].totalPnl >= 0 ? Colors.green : Colors.red).withOpacity(0.15),
+                  color: (points[_touchedSpotIndex!].totalPnl >= 0 ? const Color(0xFF42866B) : const Color(0xFFB75F59)).withOpacity(0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
+                child: LocalizedText(
                   '${_formatDayMonth(points[_touchedSpotIndex!].date)}: ${points[_touchedSpotIndex!].totalPnl >= 0 ? '+' : ''}₺${formatMoney(points[_touchedSpotIndex!].totalPnl)}',
                   style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: pnlColor),
                 ),
@@ -560,7 +564,7 @@ class _RealizedPnlOverTimeChartState extends ConsumerState<_RealizedPnlOverTimeC
                           if (!showAll && !isFirst && !isLast) return const SizedBox.shrink();
                           return Padding(
                             padding: EdgeInsets.only(top: 8, left: isFirst ? 4 : 2, right: isLast ? 4 : 2),
-                            child: Text(_formatDayMonth(d), style: theme.textTheme.labelSmall, overflow: TextOverflow.ellipsis, maxLines: 1),
+                            child: LocalizedText(_formatDayMonth(d), style: theme.textTheme.labelSmall, overflow: TextOverflow.ellipsis, maxLines: 1),
                           );
                         },
                       ),
@@ -582,12 +586,12 @@ class _RealizedPnlOverTimeChartState extends ConsumerState<_RealizedPnlOverTimeC
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    LocalizedText(
                       '₺${formatMoney(pnl)} (${ratio.toStringAsFixed(1)}%)',
                       style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: pnlColor),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    LocalizedText(
                       'Dönem: ${_formatDayMonth(rangeStart)} - ${_formatDayMonth(lastDay)}',
                       style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.6)),
                     ),
@@ -613,7 +617,7 @@ class _MonthlyPnlBarChart extends ConsumerWidget {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(
+          child: LocalizedText(
             'Aylık kâr/zarar — yeterli veri yok',
             style: theme.textTheme.titleSmall,
           ),
@@ -627,7 +631,7 @@ class _MonthlyPnlBarChart extends ConsumerWidget {
     final groupsSpace = count <= 2 ? 28.0 : (count <= 4 ? 18.0 : 12.0);
     final barGroups = monthly.asMap().entries.map((e) {
       final pnl = e.value.pnl;
-      final color = pnl >= 0 ? Colors.green : Colors.red;
+      final color = pnl >= 0 ? const Color(0xFF42866B) : const Color(0xFFB75F59);
       final clamped = pnl.clamp(-maxY, maxY);
       final fromY = clamped <= 0 ? clamped : 0.0;
       final toY = clamped >= 0 ? clamped : 0.0;
@@ -655,7 +659,7 @@ class _MonthlyPnlBarChart extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            LocalizedText(
               'Aylık kâr/zarar',
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
@@ -686,7 +690,7 @@ class _MonthlyPnlBarChart extends ConsumerWidget {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
+                                LocalizedText(
                                   p.monthLabel,
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     fontWeight: FontWeight.w600,
@@ -697,10 +701,10 @@ class _MonthlyPnlBarChart extends ConsumerWidget {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
+                                LocalizedText(
                                   '${p.pnl >= 0 ? '+' : ''}₺${formatMoney(p.pnl)}',
                                   style: theme.textTheme.labelSmall?.copyWith(
-                                    color: p.pnl >= 0 ? Colors.green : Colors.red,
+                                    color: p.pnl >= 0 ? const Color(0xFF42866B) : const Color(0xFFB75F59),
                                     fontWeight: FontWeight.w700,
                                     fontSize: 11,
                                   ),
@@ -764,7 +768,7 @@ class _EmptyStatsView extends StatelessWidget {
     return const EmptyStateView(
       icon: Icons.insights_outlined,
       title: 'Henüz istatistik yok',
-      description: 'Hadi bakalım, birkaç yatırım ekle. Portföy dağılımın ve kâr/zarar grafikleri burada belirecek.',
+      description: 'İşlemlerinizi ekledikçe birikiminizin gelişimi burada görünecek.',
     );
   }
 }
@@ -786,8 +790,8 @@ class _GeneralStatsCard extends StatelessWidget {
     final unrealized = summary.unrealizedProfitLoss;
 
     Color pnlColor(double v) {
-      if (v > 0) return Colors.green;
-      if (v < 0) return Colors.red;
+      if (v > 0) return const Color(0xFF42866B);
+      if (v < 0) return const Color(0xFFB75F59);
       return theme.colorScheme.onSurface.withOpacity(0.7);
     }
 
@@ -803,7 +807,7 @@ class _GeneralStatsCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  LocalizedText(
                     'Genel İstatistikler',
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.bold),
@@ -870,14 +874,14 @@ class _StatRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: Text(
+          child: LocalizedText(
             label,
             style: theme.textTheme.bodyMedium
                 ?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.8)),
           ),
         ),
         const SizedBox(width: 12),
-        Text(
+        LocalizedText(
           value,
           style: theme.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w600,
@@ -897,7 +901,7 @@ class _PerAssetPnlCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final transactions = ref.watch(transactionsProvider);
     final goldState = ref.watch(goldPriceProvider);
-    final currentGramPrice = goldState.price?.pricePerGram;
+    final currentGramPrice = goldPricePerGramInTry(goldState.price, ref.watch(usdTryRateProvider).rate);
 
     // Altına çevrilebilir varlıklar için, ayar bazında kâr/zarar dağılımı.
     final sorted = [...transactions]
@@ -970,7 +974,7 @@ class _PerAssetPnlCard extends ConsumerWidget {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(
+          child: LocalizedText(
             'Henüz varlık bazlı kâr/zarar oluşmamış.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
@@ -984,7 +988,7 @@ class _PerAssetPnlCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            LocalizedText(
               'Varlık bazlı kâr/zarar',
               style: Theme.of(context)
                   .textTheme
@@ -997,7 +1001,7 @@ class _PerAssetPnlCard extends ConsumerWidget {
               final asset = key.assetType;
               final pnl = e.value;
               final color =
-                  pnl > 0 ? Colors.green : (pnl < 0 ? Colors.red : Theme.of(context).colorScheme.onSurface.withOpacity(0.7));
+                  pnl > 0 ? const Color(0xFF42866B) : (pnl < 0 ? const Color(0xFFB75F59) : Theme.of(context).colorScheme.onSurface.withOpacity(0.7));
               final label = _isGoldAssetType(asset) && key.goldPurity != null
                   ? '${_assetTypeLabel(asset)} (${_goldPurityLabel(key.goldPurity!)})'
                   : _assetTypeLabel(asset);
@@ -1029,13 +1033,13 @@ class _PerAssetPnlCard extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
+                          LocalizedText(
                             label,
                             style: const TextStyle(fontSize: 13),
                           ),
                         ],
                       ),
-                      Text(
+                      LocalizedText(
                         '₺${formatMoney(pnl)}',
                         style: TextStyle(
                           fontSize: 13,

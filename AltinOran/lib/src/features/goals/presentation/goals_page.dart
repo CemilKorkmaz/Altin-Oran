@@ -1,3 +1,4 @@
+import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -35,7 +36,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
       bottom: false,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Hedefler'),
+          title: const LocalizedText('Hedefler'),
         ),
         body: list.isEmpty
             ? _EmptyGoalsView(
@@ -57,10 +58,10 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
                   );
                 },
               ),
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: list.isEmpty ? null : FloatingActionButton.extended(
           onPressed: () => _showAddGoalSheet(context, ref),
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Hedef Ekle'),
+          label: const LocalizedText('Hedef Ekle'),
         ),
       ),
     );
@@ -86,21 +87,21 @@ void _checkCompletedGoals(BuildContext context, WidgetRef ref) {
         children: [
           Icon(Icons.celebration_rounded, color: Theme.of(ctx).colorScheme.primary, size: 28),
           const SizedBox(width: 12),
-          const Expanded(child: Text('Hedef tamamlandı!')),
+          const Expanded(child: LocalizedText('Hedef tamamlandı!')),
         ],
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          LocalizedText(
             title,
             style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 8),
-          Text(
+          LocalizedText(
             'Tebrikler, bu hedefe ulaştın. Yeni hedefler ekleyebilir veya mevcut hedeflerini takip etmeye devam edebilirsin.',
             style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
               color: Theme.of(ctx).colorScheme.onSurface.withOpacity(0.8),
@@ -111,12 +112,12 @@ void _checkCompletedGoals(BuildContext context, WidgetRef ref) {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Kapat'),
+          child: const LocalizedText('Kapat'),
         ),
         FilledButton.icon(
           onPressed: () => Navigator.of(ctx).pop(),
           icon: const Icon(Icons.check_circle_rounded, size: 20),
-          label: const Text('Harika!'),
+          label: const LocalizedText('Harika!'),
         ),
       ],
     ),
@@ -129,7 +130,7 @@ void _checkCompletedGoals(BuildContext context, WidgetRef ref) {
             children: [
               const Icon(Icons.flag_rounded, color: Colors.white),
               const SizedBox(width: 12),
-              Expanded(child: Text('Hedef tamamlandı: $title')),
+              Expanded(child: LocalizedText('Hedef tamamlandı: $title')),
             ],
           ),
           behavior: SnackBarBehavior.floating,
@@ -151,7 +152,7 @@ class _EmptyGoalsView extends StatelessWidget {
     return EmptyStateView(
       icon: Icons.flag_rounded,
       title: 'Henüz hedef yok',
-      description: 'Hadi bakalım, varlık (örn. 50 gr altın) veya kâr hedefi (örn. 50.000 ₺) ekle. İstersen fiyat alarmı da bağlayabilirsin.',
+      description: 'Kendinize bir hedef belirleyin, ilerlemenizi adım adım takip edin.',
       actionLabel: 'Hedef Ekle',
       onAction: onAddGoal,
     );
@@ -196,10 +197,10 @@ class _GoalCard extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: isAsset
                         ? theme.colorScheme.primaryContainer.withOpacity(0.6)
-                        : Colors.green.withOpacity(0.15),
+                        : const Color(0xFF42866B).withOpacity(0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(
+                  child: LocalizedText(
                     isAsset ? 'Varlık hedefi' : 'Kâr hedefi',
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w600,
@@ -211,19 +212,19 @@ class _GoalCard extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.green.withOpacity(0.2),
+                      color: const Color(0xFF42866B).withOpacity(0.2),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.check_circle_rounded, size: 14, color: Colors.green.shade700),
+                        Icon(Icons.check_circle_rounded, size: 14, color: const Color(0xFF42866B)),
                         const SizedBox(width: 4),
-                        Text(
+                        LocalizedText(
                           'Tamamlandı',
                           style: theme.textTheme.labelSmall?.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: Colors.green.shade700,
+                            color: const Color(0xFF42866B),
                           ),
                         ),
                       ],
@@ -237,18 +238,18 @@ class _GoalCard extends ConsumerWidget {
                     final ok = await showDialog<bool>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        title: const Text('Hedefi sil'),
-                        content: const Text(
+                        title: const LocalizedText('Hedefi sil'),
+                        content: const LocalizedText(
                           'Bu hedefi silmek istediğine emin misin? Bağlı alarm silinmez.',
                         ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(ctx, false),
-                            child: const Text('İptal'),
+                            child: const LocalizedText('İptal'),
                           ),
                           FilledButton(
                             onPressed: () => Navigator.pop(ctx, true),
-                            child: const Text('Sil'),
+                            child: const LocalizedText('Sil'),
                           ),
                         ],
                       ),
@@ -259,7 +260,7 @@ class _GoalCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text(
+            LocalizedText(
               title,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
@@ -273,7 +274,7 @@ class _GoalCard extends ConsumerWidget {
                 minHeight: 8,
                 backgroundColor: theme.colorScheme.surfaceContainerHighest,
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  isComplete ? Colors.green : theme.colorScheme.primary,
+                  isComplete ? const Color(0xFF42866B) : theme.colorScheme.primary,
                 ),
               ),
             ),
@@ -281,11 +282,11 @@ class _GoalCard extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
+                LocalizedText(
                   '${progress.current.toStringAsFixed(progress.displayUnit == '₺' ? 0 : 2)} / ${progress.target.toStringAsFixed(progress.displayUnit == '₺' ? 0 : 2)} ${progress.displayUnit}',
                   style: theme.textTheme.bodySmall,
                 ),
-                Text(
+                LocalizedText(
                   '%${percent.toStringAsFixed(1)}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
@@ -295,7 +296,7 @@ class _GoalCard extends ConsumerWidget {
             ),
             if (!isComplete && progress.remaining > 0) ...[
               const SizedBox(height: 4),
-              Text(
+              LocalizedText(
                 'Kalan: ${progress.remaining.toStringAsFixed(progress.displayUnit == '₺' ? 0 : 2)} ${progress.displayUnit}',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurface.withOpacity(0.7),
@@ -310,7 +311,7 @@ class _GoalCard extends ConsumerWidget {
                     Icon(Icons.notifications_active_rounded,
                         size: 16, color: theme.colorScheme.primary),
                     const SizedBox(width: 6),
-                    Text(
+                    LocalizedText(
                       'Alarm: ₺${formatMoney(linkedAlarm.targetPrice)} ${linkedAlarm.direction == AlarmDirection.below ? 'altına' : 'üstüne'}',
                       style: theme.textTheme.labelSmall,
                     ),
@@ -320,7 +321,7 @@ class _GoalCard extends ConsumerWidget {
                 TextButton.icon(
                   onPressed: onAddAlarm,
                   icon: const Icon(Icons.add_alert_rounded, size: 18),
-                  label: const Text('Fiyat alarmı ekle'),
+                  label: const LocalizedText('Fiyat alarmı ekle'),
                 ),
             ],
           ],
@@ -453,7 +454,7 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
+                    LocalizedText(
                       'Yeni hedef',
                       style: Theme.of(ctx).textTheme.titleLarge,
                     ),
@@ -462,12 +463,12 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                       segments: const [
                         ButtonSegment(
                           value: GoalType.assetAmount,
-                          label: Text('Varlık'),
+                          label: LocalizedText('Varlık'),
                           icon: Icon(Icons.stacked_bar_chart_rounded, size: 18),
                         ),
                         ButtonSegment(
                           value: GoalType.profit,
-                          label: Text('Kâr'),
+                          label: LocalizedText('Kâr'),
                           icon: Icon(Icons.trending_up_rounded, size: 18),
                         ),
                       ],
@@ -496,7 +497,7 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                         items: AssetType.values
                             .map((a) => DropdownMenuItem(
                                   value: a,
-                                  child: Text(_assetTypeLabel(a)),
+                                  child: LocalizedText(_assetTypeLabel(a)),
                                 ))
                             .toList(),
                         onChanged: (v) => setModalState(() {
@@ -515,23 +516,23 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                           items: const [
                             DropdownMenuItem<GoldPurity?>(
                               value: null,
-                              child: Text('Gram bazında toplam (tüm ayarlar)'),
+                              child: LocalizedText('Gram bazında toplam (tüm ayarlar)'),
                             ),
                             DropdownMenuItem<GoldPurity?>(
                               value: GoldPurity.carat24,
-                              child: Text('24 Ayar'),
+                              child: LocalizedText('24 Ayar'),
                             ),
                             DropdownMenuItem<GoldPurity?>(
                               value: GoldPurity.carat22,
-                              child: Text('22 Ayar'),
+                              child: LocalizedText('22 Ayar'),
                             ),
                             DropdownMenuItem<GoldPurity?>(
                               value: GoldPurity.carat18,
-                              child: Text('18 Ayar'),
+                              child: LocalizedText('18 Ayar'),
                             ),
                             DropdownMenuItem<GoldPurity?>(
                               value: GoldPurity.carat14,
-                              child: Text('14 Ayar'),
+                              child: LocalizedText('14 Ayar'),
                             ),
                           ],
                           onChanged: (v) => setModalState(() => goldPurity = v),
@@ -572,7 +573,7 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                               amountController.text.replaceAll(',', '.').trim());
                           if (assetType == null || v == null || v <= 0) {
                             ScaffoldMessenger.of(ctx).showSnackBar(
-                              const SnackBar(content: Text('Varlık ve hedef miktar girin.')),
+                              const SnackBar(content: LocalizedText('Varlık ve hedef miktar girin.')),
                             );
                             return;
                           }
@@ -591,7 +592,7 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                               profitController.text.replaceAll(',', '.').trim());
                           if (v == null || v <= 0) {
                             ScaffoldMessenger.of(ctx).showSnackBar(
-                              const SnackBar(content: Text('Hedef kâr (₺) girin.')),
+                              const SnackBar(content: LocalizedText('Hedef kâr (₺) girin.')),
                             );
                             return;
                           }
@@ -606,10 +607,10 @@ Future<void> _showAddGoalSheet(BuildContext context, WidgetRef ref) async {
                         }
                         Navigator.of(ctx).pop();
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Hedef eklendi.')),
+                          const SnackBar(content: LocalizedText('Hedef eklendi.')),
                         );
                       },
-                      child: const Text('Oluştur'),
+                      child: const LocalizedText('Oluştur'),
                     ),
                   ],
                 ),
@@ -632,7 +633,7 @@ Future<void> _showAddAlarmForGoal(BuildContext context, WidgetRef ref, Goal goal
   rate ??= rates.where((r) => r.assetType == goal.assetType).firstOrNull;
   if (rate == null) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Bu varlık için Kurlar listesinde fiyat bulunamadı.')),
+      const SnackBar(content: LocalizedText('Bu varlık için Kurlar listesinde fiyat bulunamadı.')),
     );
     return;
   }
@@ -651,12 +652,12 @@ Future<void> _showAddAlarmForGoal(BuildContext context, WidgetRef ref, Goal goal
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
+                LocalizedText(
                   '${rate!.name} için fiyat alarmı',
                   style: Theme.of(ctx).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
-                Text(
+                LocalizedText(
                   'Hedefin için uygun fiyata düşünce veya çıkınca bildirim alırsın.',
                   style: Theme.of(ctx).textTheme.bodySmall,
                 ),
@@ -664,14 +665,14 @@ Future<void> _showAddAlarmForGoal(BuildContext context, WidgetRef ref, Goal goal
                 Row(
                   children: [
                     ChoiceChip(
-                      label: const Text('ÜZERİNE çıksın'),
+                      label: const LocalizedText('ÜZERİNE çıksın'),
                       selected: direction == AlarmDirection.above,
                       onSelected: (_) =>
                           setModalState(() => direction = AlarmDirection.above),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: const Text('ALTINA düşsün'),
+                      label: const LocalizedText('ALTINA düşsün'),
                       selected: direction == AlarmDirection.below,
                       onSelected: (_) =>
                           setModalState(() => direction = AlarmDirection.below),
@@ -694,7 +695,7 @@ Future<void> _showAddAlarmForGoal(BuildContext context, WidgetRef ref, Goal goal
                         controller.text.replaceAll(',', '.').trim());
                     if (v == null) {
                       ScaffoldMessenger.of(ctx).showSnackBar(
-                        const SnackBar(content: Text('Geçerli bir fiyat gir.')),
+                        const SnackBar(content: LocalizedText('Geçerli bir fiyat gir.')),
                       );
                       return;
                     }
@@ -709,14 +710,14 @@ Future<void> _showAddAlarmForGoal(BuildContext context, WidgetRef ref, Goal goal
                     Navigator.of(ctx).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(
+                        content: LocalizedText(
                           'Alarm kaydedildi. ${rate.name} ₺${formatMoney(v)} ${direction == AlarmDirection.below ? "altına" : "üstüne"} düşünce/çıkınca bildirim alacaksın.',
                         ),
                       ),
                     );
                   },
                   icon: const Icon(Icons.notifications_active_rounded),
-                  label: const Text('Alarmı Kaydet'),
+                  label: const LocalizedText('Alarmı Kaydet'),
                 ),
               ],
             ),
