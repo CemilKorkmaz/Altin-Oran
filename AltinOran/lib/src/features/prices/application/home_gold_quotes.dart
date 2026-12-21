@@ -53,6 +53,32 @@ class HomeGoldClient {
   // Cache keys include currency, so switching markets never reuses a wrong quote.
   static final Map<String, (DateTime, HomeGoldQuote)> _cache = {};
   static final Map<String, Future<HomeGoldQuote>> _pending = {};
+  static (DateTime, Map<String, dynamic>)? _crozaxPayload;
+  static Future<Map<String, dynamic>>? _crozaxPending;
+
+  Future<Map<String, dynamic>> _load(Uri uri) async {
+    final response = await client.get(uri, headers: {'Accept':'application/json'}).timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200) throw StateError('Source unavailable');
+    final data = jsonDecode(utf8.decode(response.bodyBytes));
+    if (data is! Map<String, dynamic>) throw const FormatException('Invalid quote');
+    return data;
+  }
+
+  Future<Map<String, dynamic>> _loadCrozax(Uri uri) async {
+    final cached = _crozaxPayload;
+    if (cached != null && DateTime.now().difference(cached.$1) < const Duration(minutes: 1)) return cached.$2;
+    final pending = _crozaxPending;
+    if (pending != null) return pending;
+    final future = _load(uri);
+    _crozaxPending = future;
+    try {
+      final data = await future;
+      _crozaxPayload = (DateTime.now(), data);
+      return data;
+    } finally {
+      _crozaxPending = null;
+    }
+  }
   Future<HomeGoldQuote> fetch(HomeGoldSource source, String currency) async {
     final key = '${source.name}:$currency';
     final cached = _cache[key];
@@ -86,10 +112,7 @@ class HomeGoldClient {
       HomeGoldSource.metalPriceApi => Uri.https('api.metalpriceapi.com', '/v1/latest', {'api_key': metalPriceApiKey, 'base': currency, 'currencies': 'XAU'}),
       HomeGoldSource.gramhane => Uri.https('api.gramhane.com', '/v1/prices.json'),
     };
-    final response = await client.get(uri, headers: {'Accept':'application/json'}).timeout(const Duration(seconds: 10));
-    if (response.statusCode != 200) throw StateError('Source unavailable');
-    final data = jsonDecode(utf8.decode(response.bodyBytes));
-    if (data is! Map<String, dynamic>) throw const FormatException('Invalid quote');
+    final data = source == HomeGoldSource.crozax ? await _loadCrozax(uri) : await _load(uri);
     return parse(source, currency, data);
   }
 
