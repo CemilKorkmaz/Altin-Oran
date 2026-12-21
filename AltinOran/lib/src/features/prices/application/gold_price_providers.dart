@@ -295,7 +295,9 @@ class GoldPriceNotifier extends StateNotifier<GoldPriceState> {
       final pricePerOunce = metalPricePerOunce(rates, 'XAU', baseCurrency);
       if (pricePerOunce == null) return null;
       final ts = body['timestamp'] as int?;
-      final lastUpdated = ts != null ? DateTime.fromMillisecondsSinceEpoch(ts * 1000) : DateTime.now();
+      if (ts == null || ts <= 0) return null;
+      final lastUpdated = DateTime.fromMillisecondsSinceEpoch(ts * 1000);
+      if (lastUpdated.toUtc().isAfter(DateTime.now().toUtc().add(const Duration(minutes: 5)))) return null;
       final pricePerGram = pricePerOunce / _troyOunceToGram;
       return GoldPrice(
         region: region,

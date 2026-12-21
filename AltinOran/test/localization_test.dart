@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:birikim_portfoy/src/app.dart';
+import 'package:birikim_portfoy/src/features/onboarding/presentation/onboarding_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:birikim_portfoy/src/core/localization/app_localizations.dart';
 import 'package:birikim_portfoy/src/features/settings/application/settings_providers.dart';
@@ -28,5 +31,22 @@ void main() {
     expect(restored.state.onboardingComplete, true);
     settings.dispose();
     restored.dispose();
+  });
+  testWidgets('first launch offers device language and switches RTL', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)], child: const BirikimPortfoyApp()));
+    await tester.pumpAndSettle();
+    expect(find.byType(OnboardingPage), findsOneWidget);
+    final container = ProviderScope.containerOf(tester.element(find.byType(OnboardingPage)));
+    container.read(appSettingsProvider.notifier).setLanguage('ar');
+    await tester.pumpAndSettle();
+    expect(Directionality.of(tester.element(find.byType(OnboardingPage))), TextDirection.rtl);
+    expect(container.read(appSettingsProvider).languageTag, 'ar');
+    expect(tester.takeException(), isNull);
   });
 }
