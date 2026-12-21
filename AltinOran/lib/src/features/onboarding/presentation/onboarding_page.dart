@@ -4,6 +4,8 @@ import '../../../core/localization/app_localizations.dart';
 import '../../alerts/application/notification_service.dart';
 import '../../settings/application/settings_providers.dart';
 
+final notificationPermissionRequestProvider = Provider<Future<bool> Function()>((ref) => NotificationService.requestPermission);
+
 class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key});
   @override
@@ -30,7 +32,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         final prefs = ref.read(sharedPreferencesProvider);
         if (prefs?.getBool('app.notificationPromptAttempted') == true) return;
         await prefs?.setBool('app.notificationPromptAttempted', true);
-        final granted = await NotificationService.requestPermission();
+        final granted = await ref.read(notificationPermissionRequestProvider)();
         if (mounted) setState(() => _granted = granted);
       });
     }

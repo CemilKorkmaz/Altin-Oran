@@ -49,4 +49,27 @@ void main() {
     expect(container.read(appSettingsProvider).languageTag, 'ar');
     expect(tester.takeException(), isNull);
   });
+  testWidgets('notification permission is requested automatically once on page three', (tester) async {
+    SharedPreferences.setMockInitialValues({'app.language':'tr'});
+    final prefs = await SharedPreferences.getInstance();
+    var requests = 0;
+    await tester.pumpWidget(ProviderScope(overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      notificationPermissionRequestProvider.overrideWithValue(() async { requests++; return false; }),
+    ], child: const BirikimPortfoyApp()));
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+    await tester.tap(find.text('Devam et'));
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+    await tester.tap(find.text('Devam et'));
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+    expect(find.text('Bildirim izni verilmedi; cihaz ayarlarından değiştirebilirsiniz.'), findsOneWidget);
+    await tester.tap(find.text('Geri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Devam et'));
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+  });
 }

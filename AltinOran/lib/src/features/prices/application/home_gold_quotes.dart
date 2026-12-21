@@ -49,7 +49,28 @@ class HomeGoldQuote {
 class HomeGoldClient {
   HomeGoldClient(this.client);
   final http.Client client;
+  // One-minute in-memory caching honours the providers' minimum cache interval.
+  // Cache keys include currency, so switching markets never reuses a wrong quote.
+  static final Map<String, (DateTime, HomeGoldQuote)> _cache = {};
+  static final Map<String, Future<HomeGoldQuote>> _pending = {};
   Future<HomeGoldQuote> fetch(HomeGoldSource source, String currency) async {
+    final key = '${source.name}:$currency';
+    final cached = _cache[key];
+    if (cached != null && DateTime.now().difference(cached.$1) < const Duration(minutes: 1)) return cached.$2;
+    final inFlight = _pending[key];
+    if (inFlight != null) return inFlight;
+    final future = _fetch(source, currency);
+    _pending[key] = future;
+    try {
+      final quote = await future;
+      _cache[key] = (DateTime.now(), quote);
+      return quote;
+    } finally {
+      _pending.remove(key);
+    }
+  }
+
+  Future<HomeGoldQuote> _fetch(HomeGoldSource source, String currency) async {
     final native = switch (source) {
       HomeGoldSource.dolarKac || HomeGoldSource.turkpidya || HomeGoldSource.gramhane => 'TRY',
       HomeGoldSource.crozax => currency == 'PKR' ? 'PKR' : 'USD', HomeGoldSource.daleelak => 'EGP', HomeGoldSource.nerkhsanj => 'IRT', _ => null,
