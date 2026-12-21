@@ -370,5 +370,6 @@
   "Bu varlık için geçmiş veri bulunamadı.": "이 자산의 과거 데이터가 없습니다.",
   "Geçmiş veri alınamadı.": "과거 데이터를 불러오지 못했습니다.",
   "Kaynak:": "출처:",
-  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "차트와 현재 가격의 출처가 다를 수 있습니다."
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "차트와 현재 가격의 출처가 다를 수 있습니다.",
+  "Günlük fiyat örnekleri": "일일 가격 표본"
 }

@@ -370,5 +370,6 @@
   "Bu varlık için geçmiş veri bulunamadı.": "Нет исторических данных для этого актива.",
   "Geçmiş veri alınamadı.": "Не удалось загрузить исторические данные.",
   "Kaynak:": "Источник:",
-  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Источники графика и текущей цены могут различаться."
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Источники графика и текущей цены могут различаться.",
+  "Günlük fiyat örnekleri": "Ежедневные выборки цен"
 }

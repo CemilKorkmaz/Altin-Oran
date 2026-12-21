@@ -1,7 +1,12 @@
 import json, urllib.request, urllib.parse, re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 key = re.search(r"defaultValue:\s*'([^']+)'", Path('lib/src/features/prices/application/api_config.dart').read_text()).group(1)
+today = datetime.now(timezone.utc).date()
+history_from = (today - timedelta(days=30)).isoformat()
+history_to = today.isoformat()
 tests = {
+    'DolarKac gram gecmisi': ('https://dolarkac.com/api/history-csv?' + urllib.parse.urlencode({'id':'GRAM','from':history_from,'to':history_to,'format':'json'}), lambda d: d.get('id') == 'GRAM' and len(d.get('points', [])) >= 2),
     'Gramhane gram altın': ('https://api.gramhane.com/v1/prices.json', lambda d: d.get('meta', {}).get('status') == 'success' and float(d.get('kurlar', {}).get('ALTIN', {}).get('satis', 0)) > 0 and bool(d.get('meta', {}).get('tarih'))),
     'goldprice.dev XAU/JPY': ('https://api.goldprice.dev/v1/prices?symbol=XAU-JPY-SPOT', lambda d: any(x.get('quote_currency') == 'JPY' and float(x.get('price', 0)) > 0 for x in d.get('symbols', []))),
     'DolarKac gram': ('https://dolarkac.com/api/v1/prices/GRAM', lambda d: d.get('id') == 'GRAM' and float(d.get('ask') or 0) > 0),

@@ -52,7 +52,7 @@ class _RateHistoryChartState extends ConsumerState<RateHistoryChart> {
           final firstMs = points.first.time.millisecondsSinceEpoch;
           final spots = [for (final p in points) FlSpot((p.time.millisecondsSinceEpoch - firstMs) / 86400000, p.value)];
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${tr(context, 'Günlük kapanış')} · ${history.currency}', style: theme.textTheme.bodySmall),
+            Text('${tr(context, history.source == 'CoinGecko' ? 'Günlük fiyat örnekleri' : 'Günlük kapanış')} · ${history.currency}', style: theme.textTheme.bodySmall),
             const SizedBox(height: 12),
             SizedBox(height: 150, child: LineChart(LineChartData(
               minY: math.max(0.0, low - padding), maxY: high + padding,

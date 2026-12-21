@@ -370,5 +370,6 @@
   "Bu varlık için geçmiş veri bulunamadı.": "Ingen historiske data for dette aktiv.",
   "Geçmiş veri alınamadı.": "Historiske data kunne ikke indlæses.",
   "Kaynak:": "Kilde:",
-  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Kilderne til grafen og den aktuelle pris kan være forskellige."
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Kilderne til grafen og den aktuelle pris kan være forskellige.",
+  "Günlük fiyat örnekleri": "Daglige prisprøver"
 }

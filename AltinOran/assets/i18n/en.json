@@ -370,5 +370,6 @@
   "Bu varlık için geçmiş veri bulunamadı.": "No historical data for this asset.",
   "Geçmiş veri alınamadı.": "Could not load historical data.",
   "Kaynak:": "Source:",
-  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Chart and current price sources may differ."
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Chart and current price sources may differ.",
+  "Günlük fiyat örnekleri": "Daily price samples"
 }

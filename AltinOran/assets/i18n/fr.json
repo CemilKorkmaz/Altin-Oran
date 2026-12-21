@@ -370,5 +370,6 @@
   "Bu varlık için geçmiş veri bulunamadı.": "Aucune donnée historique pour cet actif.",
   "Geçmiş veri alınamadı.": "Impossible de charger les données historiques.",
   "Kaynak:": "Source :",
-  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Les sources du graphique et du prix actuel peuvent différer."
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Les sources du graphique et du prix actuel peuvent différer.",
+  "Günlük fiyat örnekleri": "Échantillons de prix quotidiens"
 }

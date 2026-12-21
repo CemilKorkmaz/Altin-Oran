@@ -370,5 +370,6 @@
   "Bu varlık için geçmiş veri bulunamadı.": "इस संपत्ति का ऐतिहासिक डेटा उपलब्ध नहीं है।",
   "Geçmiş veri alınamadı.": "ऐतिहासिक डेटा लोड नहीं हो सका।",
   "Kaynak:": "स्रोत:",
-  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "चार्ट और मौजूदा मूल्य के स्रोत अलग हो सकते हैं।"
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "चार्ट और मौजूदा मूल्य के स्रोत अलग हो सकते हैं।",
+  "Günlük fiyat örnekleri": "दैनिक मूल्य नमूने"
 }
