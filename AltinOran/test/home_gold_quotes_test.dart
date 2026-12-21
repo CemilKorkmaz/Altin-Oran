@@ -67,6 +67,26 @@ void main() {
     expect(iran.currency, 'IRT');
     expect(() => HomeGoldClient.parse(HomeGoldSource.dolarKac, 'USD', {'id':'GRAM','ask':6000,'ts':now.millisecondsSinceEpoch}), throwsFormatException);
   });
+  test('Turkpidya uses the 24k sell quote and marks its keyless cache delayed', () {
+    final now = DateTime.now().toUtc().toIso8601String();
+    final quote = HomeGoldClient.parse(HomeGoldSource.turkpidya, 'TRY', {
+      'currency':'TRY', 'last_updated':now,
+      'prices':[{'type':'gram_18k','sell':4500}, {'type':'gram_24k','sell':6000}],
+    });
+    expect(quote.pricePerGram, 6000);
+    expect(quote.isDelayed, true);
+    expect(homeSourceLink(HomeGoldSource.turkpidya)!.host, 'turkpidya.com');
+  });
+  test('completing onboarding saves the suggested language and home preferences', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final notifier = AppSettingsNotifier(prefs);
+    final language = notifier.state.languageTag;
+    notifier.completeOnboarding();
+    expect(prefs.getString('app.language'), language);
+    expect(prefs.getString('home.currency'), notifier.state.homeCurrency);
+    notifier.dispose();
+  });
   test('bad data and HTTP failure are never presented as prices', () async {
     final client = MockClient((_) async => http.Response('{}', 503));
     addTearDown(client.close);

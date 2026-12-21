@@ -107,7 +107,13 @@ class AppSettingsNotifier extends StateNotifier<AppSettings> {
     state = state.copyWith(homeSource: source, homeCurrency: native ?? (source == HomeGoldSource.goldpriceDev && ['EGP', 'IRT', 'PKR'].contains(state.homeCurrency) ? 'USD' : state.homeCurrency));
     _saveHome();
   }
-  void completeOnboarding() { state = state.copyWith(onboardingComplete: true); _prefs?.setBool('app.onboardingComplete', true); }
+  void completeOnboarding() {
+    state = state.copyWith(onboardingComplete: true);
+    _prefs?.setString('app.language', state.languageTag);
+    _prefs?.setString('app.displayCurrency', state.displayCurrency.name);
+    _saveHome();
+    _prefs?.setBool('app.onboardingComplete', true);
+  }
   void setGoldFeed(GoldFeed feed) { state = state.copyWith(goldFeed: feed); _prefs?.setString('app.goldFeed', feed.name); }
   void setDisplayCurrency(DisplayCurrency currency) { state = state.copyWith(displayCurrency: currency); _prefs?.setString('app.displayCurrency', currency.name); }
   void setDefaultGramPurity(GoldPurity purity) { state = state.copyWith(defaultGramPurity: purity); }
