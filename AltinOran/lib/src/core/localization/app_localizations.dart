@@ -11,6 +11,8 @@ class AppLanguage {
   final Locale locale;
 }
 
+// New languages also require a privacy-policy translation; see
+// docs/privacy-policy-maintenance.md and tool/privacy_policy_languages.json.
 const appLanguages = <AppLanguage>[
   AppLanguage('tr', 'Türkçe', Locale('tr')),
   AppLanguage('en', 'English', Locale('en')),
