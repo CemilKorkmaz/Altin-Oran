@@ -362,5 +362,13 @@
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "אין לך כרגע רווח או הפסד מחושב.",
   "Şubat": "פֶבּרוּאָר",
   "gecikmeli": "מושהה",
-  "tahmini": "משוער"
+  "tahmini": "משוער",
+  "Canlı": "חי",
+  "Gecikmeli": "מושהה",
+  "Fiyat geçmişi": "היסטוריית מחירים",
+  "Günlük kapanış": "סגירה יומית",
+  "Bu varlık için geçmiş veri bulunamadı.": "אין נתונים היסטוריים לנכס זה.",
+  "Geçmiş veri alınamadı.": "לא ניתן לטעון נתונים היסטוריים.",
+  "Kaynak:": "מקור:",
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "מקור הגרף והמחיר הנוכחי עשויים להיות שונים."
 }

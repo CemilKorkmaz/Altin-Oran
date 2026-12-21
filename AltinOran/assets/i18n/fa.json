@@ -362,5 +362,13 @@
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "شما در حال حاضر سود یا زیان محاسبه شده ای ندارید.",
   "Şubat": "فوریه",
   "gecikmeli": "با تأخیر",
-  "tahmini": "تخمینی"
+  "tahmini": "تخمینی",
+  "Canlı": "زنده",
+  "Gecikmeli": "با تأخیر",
+  "Fiyat geçmişi": "تاریخچه قیمت",
+  "Günlük kapanış": "قیمت پایانی روزانه",
+  "Bu varlık için geçmiş veri bulunamadı.": "داده تاریخی برای این دارایی موجود نیست.",
+  "Geçmiş veri alınamadı.": "دریافت داده تاریخی ناموفق بود.",
+  "Kaynak:": "منبع:",
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "منبع نمودار و قیمت فعلی ممکن است متفاوت باشد."
 }

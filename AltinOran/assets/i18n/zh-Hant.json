@@ -362,5 +362,13 @@
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "您目前沒有計算出的利潤或損失。",
   "Şubat": "二月",
   "gecikmeli": "延遲",
-  "tahmini": "估算"
+  "tahmini": "估算",
+  "Canlı": "即時",
+  "Gecikmeli": "延遲",
+  "Fiyat geçmişi": "價格歷史",
+  "Günlük kapanış": "每日收盤價",
+  "Bu varlık için geçmiş veri bulunamadı.": "此資產沒有歷史資料。",
+  "Geçmiş veri alınamadı.": "無法載入歷史資料。",
+  "Kaynak:": "來源：",
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "圖表與目前價格的來源可能不同。"
 }

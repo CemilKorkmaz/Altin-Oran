@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../prices/application/home_gold_quotes.dart';
 
 import '../../../core/widgets/section_header.dart';
+import '../../../core/widgets/live_status_indicator.dart';
 import '../../transactions/application/transactions_providers.dart';
 import '../../transactions/domain/investment_transaction.dart';
 import 'pnl_details_page.dart';
@@ -1117,7 +1118,15 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
               icon: const Icon(CupertinoIcons.refresh, size: 20), tooltip: tr(context, 'Fiyatı yenile'),
             ),
           ]),
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
+          if (isGold) ...[
+            LiveStatusIndicator(status: quoteState.isLoading ? PriceConnectionStatus.loading
+              : quote == null || quote.source != settings.homeSource || quote.currency != settings.homeCurrency
+                ? PriceConnectionStatus.unavailable
+                : quote.isDelayed || DateTime.now().toUtc().difference(quote.updatedAt.toUtc()) > const Duration(minutes: 2)
+                  ? PriceConnectionStatus.delayed : PriceConnectionStatus.live),
+            const SizedBox(height: 10),
+          ],
           LocalizedText(priceText, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.8)),
           const SizedBox(height: 6),
           if (isGold) ...[

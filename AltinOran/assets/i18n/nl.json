@@ -362,5 +362,13 @@
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "U heeft momenteel geen berekende winst of verlies.",
   "Şubat": "Februari",
   "gecikmeli": "vertraagd",
-  "tahmini": "geschat"
+  "tahmini": "geschat",
+  "Canlı": "Live",
+  "Gecikmeli": "Vertraagd",
+  "Fiyat geçmişi": "Prijsgeschiedenis",
+  "Günlük kapanış": "Dagelijkse slotkoers",
+  "Bu varlık için geçmiş veri bulunamadı.": "Geen historische gegevens voor dit activum.",
+  "Geçmiş veri alınamadı.": "Historische gegevens konden niet worden geladen.",
+  "Kaynak:": "Bron:",
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Bronnen van grafiek en actuele prijs kunnen verschillen."
 }

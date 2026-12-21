@@ -116,7 +116,7 @@ class _HomeShellPageState extends ConsumerState<HomeShellPage> with WidgetsBindi
                   child: IndexedStack(
                     index: _index,
                     children: [for (var i = 0; i < _pages.length; i++)
-                      _visited.contains(i) ? _pages[i] : const SizedBox.shrink()],
+                      _visited.contains(i) ? TickerMode(enabled: i == _index, child: _pages[i]) : const SizedBox.shrink()],
                   ),
                 ),
                 if (showFab)

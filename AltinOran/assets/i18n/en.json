@@ -362,5 +362,13 @@
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "You do not currently have a calculated profit or loss.",
   "Şubat": "February",
   "gecikmeli": "delayed",
-  "tahmini": "estimated"
+  "tahmini": "estimated",
+  "Canlı": "Live",
+  "Gecikmeli": "Delayed",
+  "Fiyat geçmişi": "Price history",
+  "Günlük kapanış": "Daily close",
+  "Bu varlık için geçmiş veri bulunamadı.": "No historical data for this asset.",
+  "Geçmiş veri alınamadı.": "Could not load historical data.",
+  "Kaynak:": "Source:",
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Chart and current price sources may differ."
 }

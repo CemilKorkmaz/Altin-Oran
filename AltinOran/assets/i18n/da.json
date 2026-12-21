@@ -362,5 +362,13 @@
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "Du har i øjeblikket ikke et beregnet overskud eller tab.",
   "Şubat": "februar",
   "gecikmeli": "forsinket",
-  "tahmini": "estimeret"
+  "tahmini": "estimeret",
+  "Canlı": "Live",
+  "Gecikmeli": "Forsinket",
+  "Fiyat geçmişi": "Prishistorik",
+  "Günlük kapanış": "Daglig lukkekurs",
+  "Bu varlık için geçmiş veri bulunamadı.": "Ingen historiske data for dette aktiv.",
+  "Geçmiş veri alınamadı.": "Historiske data kunne ikke indlæses.",
+  "Kaynak:": "Kilde:",
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Kilderne til grafen og den aktuelle pris kan være forskellige."
 }

@@ -362,5 +362,13 @@
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "वर्तमान में आपके पास कोई परिकलित लाभ या हानि नहीं है.",
   "Şubat": "फ़रवरी",
   "gecikmeli": "विलंबित",
-  "tahmini": "अनुमानित"
+  "tahmini": "अनुमानित",
+  "Canlı": "लाइव",
+  "Gecikmeli": "विलंबित",
+  "Fiyat geçmişi": "मूल्य इतिहास",
+  "Günlük kapanış": "दैनिक समापन",
+  "Bu varlık için geçmiş veri bulunamadı.": "इस संपत्ति का ऐतिहासिक डेटा उपलब्ध नहीं है।",
+  "Geçmiş veri alınamadı.": "ऐतिहासिक डेटा लोड नहीं हो सका।",
+  "Kaynak:": "स्रोत:",
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "चार्ट और मौजूदा मूल्य के स्रोत अलग हो सकते हैं।"
 }

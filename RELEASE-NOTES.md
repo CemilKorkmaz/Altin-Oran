@@ -1,8 +1,7 @@
-# Altın Oran 0.6.0 — test sürümü
+# Altın Oran 0.7.0 — test sürümü
 
-- İlk kurulum dil, tema ve bildirim ekranlarına ayrıldı; bildirim ekranına geçince sistem izni istenir. İzin reddedilirse cihaz ayarlarından sonradan açılabilir.
-- Ana sayfada gram/ons ve para birimi değiştirilebilir. Başlangıç seçimi dil için bir öneridir; konum algılanmaz.
-- Ana sayfada Gramhane, MetalPriceAPI, goldprice.dev, DolarKaç, Turkpidya, CROZAX, Daleelak ve Nerkhsanj kaynakları seçilebilir. Kaynaklar farklı piyasaları ve gecikmeleri temsil eder; bağlantıları fiyatın yanında gösterilir.
-- Bazı dillerde dinamik metinler henüz Türkçe kalabilir. Döviz seçenekleri ana sayfadaki altın fiyatı içindir; portföyün hesaplama para birimi ayrı ayarlanır.
-- Kaynaklar yatırım tavsiyesi değildir; fiyatları doğrulayın. Kullanım koşulları değişebilir.
+- Ana sayfada güncel altın verisinin yanında yanıp sönen canlı göstergesi bulunur. Gecikmeli, güncellenen veya erişilemeyen veri canlı olarak işaretlenmez.
+- Kurlar ekranında varlığa dokununca 30 gün, 90 gün ve 1 yıllık geçmiş fiyat grafikleri açılır. Kaynağın desteklemediği varlıklarda grafik uydurulmaz.
+- Grafik, kaynak ve para birimini gösterir. DolarKaç günlük kapanışları veya CoinGecko örnekleri, anlık fiyatların kaynağından farklı olabilir.
+- Fiyatlar referans niteliğindedir; yatırım tavsiyesi değildir.
 - APK test amaçlıdır ve debug anahtarıyla imzalanmıştır. Önceki APK ile imza farklıysa güncelleme kurulmayabilir. Eski uygulamayı kaldırmak yerel verileri silebilir; önce yedek alın.

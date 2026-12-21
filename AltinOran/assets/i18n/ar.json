@@ -362,5 +362,13 @@
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "ليس لديك حاليًا ربح أو خسارة محسوبة.",
   "Şubat": "فبراير",
   "gecikmeli": "متأخر",
-  "tahmini": "تقديري"
+  "tahmini": "تقديري",
+  "Canlı": "مباشر",
+  "Gecikmeli": "متأخر",
+  "Fiyat geçmişi": "سجل الأسعار",
+  "Günlük kapanış": "الإغلاق اليومي",
+  "Bu varlık için geçmiş veri bulunamadı.": "لا تتوفر بيانات تاريخية لهذا الأصل.",
+  "Geçmiş veri alınamadı.": "تعذر تحميل البيانات التاريخية.",
+  "Kaynak:": "المصدر:",
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "قد يختلف مصدر الرسم عن مصدر السعر الحالي."
 }

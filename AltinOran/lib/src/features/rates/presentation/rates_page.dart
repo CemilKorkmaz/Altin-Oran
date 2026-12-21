@@ -20,6 +20,7 @@ import '../../goals/application/goals_providers.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../stats/presentation/stats_page.dart';
 import '../../../core/formatting.dart';
+import 'rate_history_chart.dart';
 
 enum RateCategory { all, currency, metals, coins, favorites }
 
@@ -887,6 +888,7 @@ class _RatesPageState extends ConsumerState<RatesPage> {
                             final isFavorite =
                                 state.favorites.contains(item.id);
                             return _RateCard(
+                              key: ValueKey(item.id),
                               item: item,
                               isFavorite: isFavorite,
                               onToggleFavorite: () => ref
@@ -1159,6 +1161,7 @@ class _MetalFilters extends ConsumerWidget {
 
 class _RateCard extends ConsumerStatefulWidget {
   const _RateCard({
+    super.key,
     required this.item,
     required this.isFavorite,
     required this.onToggleFavorite,
@@ -1318,6 +1321,8 @@ class _RateCardState extends ConsumerState<_RateCard> {
               const SizedBox(height: 12),
               const Divider(height: 1),
               const SizedBox(height: 12),
+              RateHistoryChart(key: ValueKey(item.id), itemId: item.id),
+              const SizedBox(height: 14),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

@@ -362,5 +362,13 @@
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "Sie haben derzeit keinen berechneten Gewinn oder Verlust.",
   "Şubat": "Februar",
   "gecikmeli": "verzögert",
-  "tahmini": "geschätzt"
+  "tahmini": "geschätzt",
+  "Canlı": "Live",
+  "Gecikmeli": "Verzögert",
+  "Fiyat geçmişi": "Preisverlauf",
+  "Günlük kapanış": "Tagesschluss",
+  "Bu varlık için geçmiş veri bulunamadı.": "Keine historischen Daten für diesen Vermögenswert.",
+  "Geçmiş veri alınamadı.": "Historische Daten konnten nicht geladen werden.",
+  "Kaynak:": "Quelle:",
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Diagramm und aktueller Preis können verschiedene Quellen haben."
 }

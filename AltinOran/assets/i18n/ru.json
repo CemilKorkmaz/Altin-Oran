@@ -362,5 +362,13 @@
   "Şu anda hesaplanmış bir kâr veya zararın bulunmuyor.": "В настоящее время у вас нет рассчитанной прибыли или убытка.",
   "Şubat": "февраль",
   "gecikmeli": "с задержкой",
-  "tahmini": "расчётно"
+  "tahmini": "расчётно",
+  "Canlı": "В реальном времени",
+  "Gecikmeli": "С задержкой",
+  "Fiyat geçmişi": "История цен",
+  "Günlük kapanış": "Дневное закрытие",
+  "Bu varlık için geçmiş veri bulunamadı.": "Нет исторических данных для этого актива.",
+  "Geçmiş veri alınamadı.": "Не удалось загрузить исторические данные.",
+  "Kaynak:": "Источник:",
+  "Grafik ve anlık fiyat kaynakları farklı olabilir.": "Источники графика и текущей цены могут различаться."
 }
