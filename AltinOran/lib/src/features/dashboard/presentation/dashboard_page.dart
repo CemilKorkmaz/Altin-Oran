@@ -1072,7 +1072,7 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
         subtitle = '${homeSourceName(quote.source)}$delay$estimate · ${quote.updatedAt.toLocal().toString().substring(0, 16)}';
       } else {
         priceText = quoteState.isLoading ? 'Yükleniyor...' : 'Henüz veri yok';
-        subtitle = quoteState.isLoading ? 'Fiyat alınıyor' : 'Fiyat alınamadı. Yenileyerek tekrar deneyin.';
+        subtitle = '${homeSourceName(settings.homeSource)} · ${tr(context, quoteState.isLoading ? 'Fiyat alınıyor' : 'Fiyat alınamadı. Yenileyerek tekrar deneyin.')}';
       }
     } else if (asset != null) {
       final res = selectedId == nonGoldState.assetId ? nonGoldState.result : null;

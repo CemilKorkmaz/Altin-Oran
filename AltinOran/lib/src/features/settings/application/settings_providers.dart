@@ -98,7 +98,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettings> {
     final source = state.homeSource;
     final fixed = switch (source) { HomeGoldSource.gramhane || HomeGoldSource.dolarKac || HomeGoldSource.turkpidya => 'TRY', HomeGoldSource.crozax => state.homeCurrency == 'PKR' ? 'PKR' : 'USD', HomeGoldSource.daleelak => 'EGP', HomeGoldSource.nerkhsanj => 'IRT', _ => null };
     state = state.copyWith(homeCurrency: currency,
-      homeSource: currency == 'EGP' ? HomeGoldSource.daleelak : currency == 'IRT' ? HomeGoldSource.nerkhsanj : currency == 'PKR' ? HomeGoldSource.crozax : fixed != null && fixed != currency ? HomeGoldSource.goldpriceDev : source);
+      homeSource: currency == 'EGP' ? HomeGoldSource.daleelak : currency == 'IRT' ? HomeGoldSource.nerkhsanj : currency == 'PKR' ? HomeGoldSource.crozax : source == HomeGoldSource.crozax && currency == 'USD' ? source : fixed != null && fixed != currency ? HomeGoldSource.goldpriceDev : source);
     _saveHome();
   }
   void setHomeUnit(GoldUnit unit) { state = state.copyWith(homeUnit: unit); _saveHome(); }
