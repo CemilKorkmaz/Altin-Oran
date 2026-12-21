@@ -9,3 +9,8 @@
 **/*.keystore
 **/.env
 **/.env.*
+
+# Android signing material
+**/*.p12
+**/*.pfx
+**/*.pkcs12
