@@ -55,7 +55,9 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$page geçiş animasyonunda hata');
       await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull, reason: '$page ekranında hata');
-      await tester.pageBack();
+      // pageBack() searches the English "Back" tooltip; use the widget so
+      // this also works with a localized Material back-button tooltip.
+      await tester.tap(find.byType(BackButton).first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
     }
