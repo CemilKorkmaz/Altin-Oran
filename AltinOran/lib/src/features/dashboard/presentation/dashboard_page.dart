@@ -1151,7 +1151,8 @@ class _GoldPriceCardState extends ConsumerState<GoldPriceCard> {
               SupportedAsset? a;
               try { a = allAssets.firstWhere((x) => x.id == id); } catch (_) {}
               if (a == null) return const SizedBox.shrink();
-              return _assetChip(context, ref, a.id, a.name, selectedId);
+              final label = a.id == 'gold_gram' && settings.homeUnit == GoldUnit.ounce ? 'Ons Altın' : a.name;
+              return _assetChip(context, ref, a.id, label, selectedId);
             }),
             ActionChip(avatar: Icon(CupertinoIcons.add, size: 16, color: theme.colorScheme.primary), label: const LocalizedText('Ekle'),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SelectAssetForLivePage()))),
