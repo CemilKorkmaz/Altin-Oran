@@ -182,6 +182,19 @@ jobs:
           SCREENSHOT_FIXTURES_DIR: ${{ runner.temp }}/market-fixtures
         run: |
           flutter pub get
+          # Widget tests use the square Ahem font for styles without a family,
+          # unlike Android. Give only those test-rendered labels the app font.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('lib/src/core/theme/app_theme.dart')
+          s = p.read_text()
+          s = s.replace('textStyle: const TextStyle(fontWeight: FontWeight.w600)', "textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600)")
+          s = s.replace('labelStyle: TextStyle(color: text, fontSize: 13, fontWeight: FontWeight.w600)', "labelStyle: TextStyle(fontFamily: 'Inter', color: text, fontSize: 13, fontWeight: FontWeight.w600)")
+          p.write_text(s)
+          p = Path('lib/src/features/rates/presentation/rates_page.dart')
+          s = p.read_text().replace('textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)', "textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600, fontSize: 13)")
+          p.write_text(s)
+          PY
           set +e
           timeout 180 flutter test tool/play_screenshots_test.dart --reporter expanded > "$RUNNER_TEMP/screenshot-output.txt" 2>&1
           result=$?
