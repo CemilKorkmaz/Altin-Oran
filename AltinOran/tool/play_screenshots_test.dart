@@ -31,7 +31,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('render real app screens with real market data and example transactions', (tester) async {
-    await _loadFonts();
+    print('Loading fonts');
+    await tester.runAsync(_loadFonts);
+    print('Fonts loaded');
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -72,10 +74,13 @@ void main() {
     Future<void> capture(String filename) async {
       expect(tester.takeException(), isNull);
       final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 3);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      await File('${output.path}/$filename').writeAsBytes(bytes!.buffer.asUint8List());
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 3);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        File('${output.path}/$filename').writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+      print('Captured $filename');
     }
     await capture('01-ana-sayfa.png');
     final bar = find.byType(BottomNavigationBar);
