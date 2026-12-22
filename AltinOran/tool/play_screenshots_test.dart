@@ -39,6 +39,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
+    const notificationChannel = MethodChannel('dexterous.com/flutter/local_notifications');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(notificationChannel, (call) async => null);
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(notificationChannel, null));
     final fixtureDir = Directory(Platform.environment['SCREENSHOT_FIXTURES_DIR']!);
     String fixture(String name) => File('${fixtureDir.path}/$name').readAsStringSync();
     final client = MockClient((request) async {
