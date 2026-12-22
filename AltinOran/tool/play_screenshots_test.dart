@@ -25,6 +25,13 @@ Future<void> _loadFonts() async {
     }
     await loader.load();
   }
+  // The widget-test engine uses Ahem instead of Android's system font for
+  // styles without an explicit family. Use the app font for that fallback.
+  for (final family in ['Ahem', 'Roboto']) {
+    final loader = FontLoader(family);
+    loader.addFont(rootBundle.load('assets/fonts/Inter.ttf'));
+    await loader.load();
+  }
 }
 
 void main() {
