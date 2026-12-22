@@ -9,6 +9,8 @@ from urllib.request import Request, urlopen
 out = Path(os.environ['SCREENSHOT_FIXTURES_DIR'])
 out.mkdir(parents=True, exist_ok=True)
 today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))).date()
+if os.environ.get('SCREENSHOT_HISTORY_END'):
+    today = min(today, datetime.date.fromisoformat(os.environ['SCREENSHOT_HISTORY_END']))
 query = urlencode({'id': 'USD', 'from': (today - datetime.timedelta(days=30)).isoformat(),
                    'to': today.isoformat(), 'format': 'json'})
 urls = {
